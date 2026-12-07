@@ -21,13 +21,13 @@ Contraintes du projet : **100 % gratuit**, sans clé API, sans compte, sans serv
 
 | | |
 |---|---|
-| Carte | 3D (bâtiments en relief, ciel, lumière), 3 fonds : Doux, Couleur, Satellite |
-| Épingles | Icône par catégorie, pastille d'ouverture (vert ouvert, orange ferme bientôt, bleu ouvre bientôt) |
+| Carte | 3D (bâtiments en relief, ciel, lumière), 3 fonds : Papier, Couleur, Satellite |
+| Épingles | Picto par catégorie ; le statut est imprimé sur l'épingle : pleine (ouvert), tramée (ferme bientôt), pointillés (ouvre bientôt), contour (fermé) |
 | Sélection | Bâtiment du lieu surligné en 3D, trajet jusqu'à toi, temps à pied |
 | Filtres | 15 catégories, ouvert maintenant, rayon (500 m / 1 km / 2 km), 7 ambiances, recherche |
 | Fiche | Statut, horaires de la semaine, adresse, téléphone, site, badges, Google Maps, itinéraire |
 | Extras | Tirage au hasard 🎲, repère personnalisé (appui long), géolocalisation, mode sombre, tutoriel |
-| Mobile | Carte plein écran, chips en verre, barre de navigation, panneau à glisser |
+| Mobile | Carte plein écran, bandeau papier (catégories, recherche), barre d'encre avec le dé, panneau à glisser |
 | Ordinateur | Mise en page « bento grid » |
 | Appli | Installable sur téléphone (PWA), fonctionne avec peu de réseau |
 
@@ -68,8 +68,8 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 ### 2. La carte (`js/app.js`)
 
 - **[MapLibre GL JS](https://maplibre.org/)** pour le rendu WebGL (3D, inclinaison, rotation).
-- **Fonds de carte gratuits** : [OpenFreeMap](https://openfreemap.org/) (Doux = Positron recoloré, Couleur = Liberty) et [Esri World Imagery](https://www.arcgis.com/) pour le satellite, avec les noms de rues OpenFreeMap par-dessus.
-- **Épingles en WebGL** : les icônes sont dessinées une seule fois dans un canvas (une par catégorie × statut), puis affichées par le GPU. Le HTML (effet verre) est réservé à quelques éléments : lieu sélectionné, plus proche, étiquettes (24 max, sans chevauchement), groupes.
+- **Fonds de carte gratuits** : [OpenFreeMap](https://openfreemap.org/) (Papier = Positron recoloré aux couleurs du site, Couleur = Liberty) et [Esri World Imagery](https://www.arcgis.com/) pour le satellite, avec les noms de rues OpenFreeMap par-dessus.
+- **Épingles en WebGL** : les icônes sont dessinées une seule fois dans un canvas (une par catégorie × statut), puis affichées par le GPU. Le HTML est réservé à quelques éléments : lieu sélectionné, plus proche, étiquettes (24 max, sans chevauchement), groupes.
 - **Regroupement** natif de MapLibre, avec les icônes les plus présentes dans chaque groupe.
 - **Carte de chaleur** quand on dézoome.
 - **Bâtiment surligné** : on retrouve le bâtiment sous le lieu dans les tuiles vectorielles et on l'extrude à la couleur de la catégorie.
@@ -78,7 +78,9 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 
 - HTML / CSS / JavaScript natifs (modules ES), **sans framework ni étape de build**.
 - **Un seul DOM pour deux mises en page** : grille bento sur ordinateur, et sur mobile carte plein écran avec panneau à glisser (`display: contents` pour passer de l'une à l'autre).
-- Effet verre (`backdrop-filter`), police [Archivo](https://fonts.google.com/specimen/Archivo), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji) pour un rendu identique sur tous les systèmes.
+- Design « Halftone » (skill [Hallmark](https://github.com/Nutlope/hallmark)) : papier crème, encre brun-noir, un seul vermillon, titres en [Ultra](https://fonts.google.com/specimen/Ultra) et texte en [Chivo](https://fonts.google.com/specimen/Chivo). Mode sombre « citron sur noir ».
+- Toutes les couleurs et tous les espacements passent par des jetons CSS (`css/tokens.css`) ; la carte et les épingles lisent les mêmes jetons.
+- 15 pictogrammes SVG faits main (`js/icons.js`), partagés entre le HTML et les épingles WebGL (`Path2D`).
 - Préférences (filtres, thème, fond de carte) gardées dans le `localStorage`.
 
 ### 4. Appli installable (`sw.js` + `manifest.webmanifest`)
@@ -93,9 +95,13 @@ Service worker :
 
 ```
 ├── index.html                  structure de la page
-├── css/app.css                 styles (bento, mobile, verre, marqueurs)
+├── css/
+│   ├── tokens.css              jetons Halftone (couleurs, typo, espacements)
+│   ├── base.css                règles de base
+│   └── app.css                 styles (bento, mobile, marqueurs, mode sombre)
 ├── js/
 │   ├── core.js                 logique partagée : catégories, classement, horaires
+│   ├── icons.js                pictogrammes SVG des catégories
 │   └── app.js                  carte, filtres, fiche, panneau mobile, tutoriel
 ├── data/
 │   ├── places.json             adresses (générées par l'Action)
