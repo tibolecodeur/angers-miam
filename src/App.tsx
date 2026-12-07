@@ -68,10 +68,8 @@ function CatChips() {
   }
   const chip = (k: string, label: string, n: number, on: boolean) => {
     const inner = <>{label}<span className="ms-1.5 rounded-full bg-black/10 px-1.5 text-xs font-bold tabular-nums dark:bg-white/15">{n}</span></>
-    // choisie : verre teinté bleu (sa couleur, pas la carte) ; sinon verre clair qui suit la carte en direct
-    return on
-      ? <GlassButton key={k} size="lg" material="tinted" pull={false} aria-pressed className="shrink-0 bg-[#007aff] text-white" onClick={() => pick(k)}>{inner}</GlassButton>
-      : <MapGlassButton key={k} pull={false} aria-pressed={false} className="shrink-0" onClick={() => pick(k)}>{inner}</MapGlassButton>
+    // un seul composant pour les deux états (comme GlassButton avant) : un clic change la matière, il ne recrée pas le bouton
+    return <MapGlassButton key={k} material={on ? 'tinted' : 'clear'} pull={false} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>{inner}</MapGlassButton>
   }
   return (
     <div id="mchips" role="toolbar" aria-label="Envies" className="mchips" onScroll={e => { if (e.currentTarget.scrollTop) e.currentTarget.scrollTop = 0 }}>
