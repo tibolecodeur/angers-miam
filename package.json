@@ -1,0 +1,12 @@
+{
+  "name": "angers-miam",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "TZ=Europe/Paris node scripts/update-data.mjs",
+    "serve": "npx --yes serve ."
+  },
+  "dependencies": {
+    "opening_hours": "^3.16.0"
+  }
+}
