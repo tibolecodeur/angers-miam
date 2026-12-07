@@ -9,7 +9,7 @@
    les classes Tailwind des composants Liquid Glass gardent la main sur les boutons. */
 /* ===== Angers Miam — mise en page (le verre vient des composants Liquid Glass) ===== */
 :root{
-  --bg:#ecebe7;--card:#fff;--ink:#151515;--mute:#73716c;--line:#e7e5e0;--soft:#f4f3f0;
+  --bg:#ecebe7;--card:#fff;--ink:#151515;--mute:#67655f;--line:#e7e5e0;--soft:#f4f3f0;
   --acc:#e11d48;--blue:#2f7cf6;--open:#22c55e;--soon:#f59e0b;--r:22px;--g:12px;
   --emoji:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji";
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
@@ -50,7 +50,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 .it b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .it small i{font-style:normal;font-weight:600}
-.st-o{color:#16a34a}.st-s{color:#d97706}.st-n{color:var(--blue)}.st-c,.st-u{color:var(--mute)}
+.st-o{color:#15803d}.st-s{color:#b45309}.dark .st-o{color:#4ade80}.dark .st-s{color:#fbbf24}.st-n{color:var(--blue)}.st-c,.st-u{color:var(--mute)}
 .it em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
 .sk{height:54px;margin:4px 10px;border-radius:14px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
@@ -64,7 +64,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 .rows{display:grid;gap:8px;margin-bottom:14px}
 .row{background:rgba(120,120,128,.1);border-radius:12px;padding:9px 12px;font-size:13px;display:grid;grid-template-columns:70px 1fr;gap:8px}
 .row>span{color:var(--mute)}
-.row a{color:inherit;overflow-wrap:anywhere}
+.row a{color:inherit;overflow-wrap:anywhere;display:inline-block;padding:4px 0;margin:-4px 0}
 .hrs{display:grid;grid-template-columns:42px 1fr;gap:2px 8px}
 .hrs .today{font-weight:700}
 .acts{display:grid;gap:12px;margin:0 0 14px}
@@ -106,7 +106,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 @keyframes ring{0%{transform:translateX(-50%) scale(.4);opacity:.9}100%{transform:translateX(-50%) scale(1.5);opacity:0}}
 .mk .disk[data-s]::after{content:"";position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
 .disk[data-s=o]::after{background:var(--open)}.disk[data-s=s]::after{background:var(--soon)}.disk[data-s=n]::after{background:var(--blue)}.disk[data-s=c]::after,.disk[data-s=u]::after{display:none}
-.mk .near{position:absolute;bottom:calc(100% + 6px);background:var(--blue);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 4px 12px rgba(47,124,246,.4)}
+.mk .near{position:absolute;bottom:calc(100% + 6px);background:#1463d8;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 4px 12px rgba(47,124,246,.4)}
 /* étiquettes : même verre que le kit, en CSS (60 % + givre, bord clair) */
 .lab,.cl,.walk{background:rgba(255,255,255,.72);color:#111;-webkit-backdrop-filter:blur(8px) saturate(180%);backdrop-filter:blur(8px) saturate(180%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 .5px rgba(255,255,255,.6),0 6px 20px rgba(0,0,0,.18)}
@@ -126,7 +126,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 .cl b{font-size:15px;font-weight:800}
 .me{display:flex;flex-direction:column;align-items:center;gap:6px}
 .me i{width:20px;height:20px;border-radius:50%;background:var(--blue);border:3px solid #fff;animation:pulse 1.8s infinite}
-.me span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:9px;white-space:nowrap;background:var(--blue);color:#fff}
+.me span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:9px;white-space:nowrap;background:#1463d8;color:#fff}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,124,246,.55)}100%{box-shadow:0 0 0 22px rgba(47,124,246,0)}}
 .walk{font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;white-space:nowrap}
 

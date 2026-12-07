@@ -66,7 +66,7 @@ function CatChips() {
     if (mobileMQ.matches && S.sheet === 'closed' && k !== 'all') openSheet('list')
   }
   const chip = (k: string, label: string, n: number, on: boolean) => (
-    <GlassButton key={k} size="lg" material={on ? 'tinted' : 'clear'} tint={0.3} live={s.moving} pull={false} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>
+    <GlassButton key={k} size="lg" material={on ? 'tinted' : 'clear'} tint={0.3} pull={false} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>
       {label}<span className="ms-1.5 rounded-full bg-black/10 px-1.5 text-xs font-bold tabular-nums dark:bg-white/15">{n}</span>
     </GlassButton>
   )
@@ -84,7 +84,7 @@ function MapMenu() {
   return (
     <GlassMenu>
       {/* déclencheur posé sur un groupe en verre clair : même transparence que les envies, et le menu sort de ce verre */}
-      <GlassButtonGroup size="lg" material="clear" tint={0.3} live={s.moving} className="shrink-0">
+      <GlassButtonGroup size="lg" material="clear" tint={0.3} className="shrink-0">
         <GlassMenuTrigger asChild>
           <GlassButtonGroupItem aria-label="Réglages de la carte" className="w-12 !px-0"><IcLayers /></GlassButtonGroupItem>
         </GlassMenuTrigger>
@@ -110,11 +110,10 @@ function MapMenu() {
 
 /** Boussole + localisation : deux actions sur la même chose (la vue), un seul corps de verre. */
 function MapButtons() {
-  const s = useStore()
   const needle = useRef<HTMLSpanElement>(null)
   useEffect(() => onBearing(b => { if (needle.current) needle.current.style.transform = `rotate(${-b}deg)` }), [])
   return (
-    <GlassButtonGroup orientation="vertical" size="lg" material="clear" tint={0.3} live={s.moving} aria-label="Vue de la carte">
+    <GlassButtonGroup orientation="vertical" size="lg" material="clear" tint={0.3} aria-label="Vue de la carte">
       <GlassButtonGroupItem aria-label="Remettre le nord en haut" onClick={resetNorth}><span ref={needle} className="flex"><IcCompass /></span></GlassButtonGroupItem>
       <GlassButtonGroupItem aria-label="Me localiser" onClick={locate}><IcLocate /></GlassButtonGroupItem>
     </GlassButtonGroup>
@@ -168,7 +167,7 @@ function Bars() {
   const order = [...CAT_KEYS].sort((x, y) => (s.counts[y] || 0) - (s.counts[x] || 0))
   const max = Math.max(1, ...order.map(k => s.counts[k] || 0))
   return (
-    <div className="bars">
+    <div className="bars" tabIndex={0} role="region" aria-label="Répartition par catégorie">
       {order.map(k => <div className="bar" key={k}><span>{CATS[k].em} {CATS[k].label}</span><div><i style={{ width: `${(s.counts[k] || 0) / max * 100}%`, background: CATS[k].color }} /></div><em>{s.counts[k] || 0}</em></div>)}
     </div>
   )
