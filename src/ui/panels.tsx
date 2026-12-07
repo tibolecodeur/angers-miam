@@ -10,7 +10,7 @@ import { dayIntervals, hm } from '../../js/core.js'
 import { AMBIANCES, CATS, CAT_KEYS, S, dist, fmtD, loadData, update, useStore, walkMin, type Place } from '../store'
 import { flyToRadius, luck, select, setDark, setStyle, startPick, toggle3D } from '../map'
 import { startCoach } from './Coach'
-import { IcArrow, IcCall, IcCopy, IcGlobe, IcHelp, IcPin, IcPlace, IcRefresh, IcRoute, IcSync, IcTag, IcSparkles } from './icons'
+import { IcArrow, IcCall, IcCopy, IcDice, IcGlobe, IcHelp, IcPin, IcPlace, IcRefresh, IcRoute, IcSync, IcTag, IcSparkles } from './icons'
 
 /** Gris du verre teinté posé sur un panneau uni ; bleu iOS pour ce qui est choisi. */
 export const QUIET = 'bg-neutral-200/80 text-neutral-900 dark:bg-neutral-700/80 dark:text-white'
@@ -94,11 +94,10 @@ export function FiltersPanel() {
         <Row2><Switch label="Masquer les horaires inconnus" description="Lieux sans horaires dans OSM" labelSide="left" color="#34c759"
           checked={s.hideU} onChange={v => update(() => { S.hideU = v })} /></Row2>
       </div>
-      <div className="mt-1">
-        <div className="mb-1 flex items-baseline justify-between text-sm font-semibold">
-          <span>Rayon</span><span className="text-neutral-500 tabular-nums dark:text-neutral-400">{radiusLabel(s.radius)}</span>
-        </div>
-        <RangeSlider label="" showValue={false} min={0} max={3000} step={250} value={s.radius} color="#007aff"
+      {/* le libellé du kit nomme le curseur ; la valeur lisible (« Partout », « Moins de 1 km ») se pose à sa place habituelle */}
+      <div className="relative mt-1">
+        <span aria-hidden className="absolute top-0 right-1 text-[13px] font-medium text-neutral-500 tabular-nums dark:text-neutral-400">{radiusLabel(s.radius)}</span>
+        <RangeSlider label="Rayon" showValue={false} min={0} max={3000} step={250} value={s.radius} color="#007aff"
           onChange={v => { update(() => { S.radius = v }); clearTimeout(flyT); flyT = window.setTimeout(flyToRadius, 450) }} />
       </div>
       <div className="mt-1 flex items-center justify-between">
@@ -144,7 +143,7 @@ export function DetailPanel() {
   const s = useStore()
   const p = s.selId ? s.byId.get(s.selId) : null
   if (!p) return (
-    <div className="grid min-h-44 flex-1 place-items-center px-4 text-center text-sm text-neutral-500">
+    <div className="grid min-h-44 flex-1 place-items-center px-4 text-center text-sm text-neutral-500 dark:text-neutral-400">
       <div><IcPin className="mx-auto mb-2" size={40} />Choisis un lieu sur la carte<br />ou dans la liste.</div>
     </div>
   )
@@ -219,7 +218,7 @@ export function SettingsPanel() {
 /* ---------------- Ordinateur : « Je sais pas quoi manger » ---------------- */
 export function LuckButton() {
   return (
-    <GlassButton size="xl" material="tinted" className={`w-full ${ROSE}`} icon={<span className="text-2xl">🎲</span>} iconPosition="start" onClick={luck}>
+    <GlassButton size="xl" material="tinted" className={`w-full ${ROSE}`} icon={<IcDice />} iconPosition="start" onClick={luck}>
       Je sais pas quoi manger
     </GlassButton>
   )

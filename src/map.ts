@@ -33,11 +33,12 @@ const throttle = (f: () => void, ms: number) => { let last = 0, t: number; retur
 
 export let map: maplibregl.Map
 let tinted = false
+/** Le style est chargé et nos calques ajoutés (isStyleLoaded() attend aussi les tuiles : trop tard pour le thème). */
+let styleReady = false
 
-/* ================= Le verre voit la carte en direct =================
+/* ================= Le verre voit la carte, rafraîchi à l'arrêt =================
    Le verre Liquid Glass repeint la page derrière lui (canvas de la carte compris : preserveDrawingBuffer).
-   Pendant que la carte bouge, S.moving passe les boutons en `live` (fond relu à chaque image) ;
-   à l'arrêt, ils reprennent une dernière image puis ne redessinent plus rien. */
+   Il reprend une image quand on le lui dit : on le prévient une fois la carte immobile. */
 const refreshGlass = debounce(() => document.querySelectorAll('[data-glass-host]').forEach(el => el.dispatchEvent(new Event('glass-measure'))), 80)
 
 /* ================= Panneau mobile ================= */
@@ -77,7 +78,7 @@ export function flyToRadius() {
 export function setStyle(s: MapStyle) {
   if (s === S.mapStyle) return
   S.mapStyle = s; tinted = false; savePrefs(); resetClusters(); emit()
-  map.setStyle(STYLES[s], { diff: false })
+  styleReady = false; map.setStyle(STYLES[s], { diff: false })
 }
 export function toggle3D(on = !S.is3D) {
   S.is3D = on; savePrefs(); set3D(); emit()
@@ -115,8 +116,6 @@ export function initMap(container: HTMLElement) {
   map.on('sourcedata', e => { if ((e as any).sourceId === 'places' && (e as any).isSourceLoaded) scheduleOverlays() })
   map.on('movestart', () => { if (map.getZoom() < 16) for (const [id, m] of labels) { m.remove(); labels.delete(id) } })
   map.on('idle', refreshGlass)
-  map.on('movestart', () => { if (!S.moving) { S.moving = true; emit() } })
-  map.on('moveend', () => { if (S.moving && !map.isMoving()) { S.moving = false; emit() } })
   map.on('rotate', () => { S.bearing = map.getBearing(); emitBearing() })
   map.on('click', e => {
     if (!S.picking) return
@@ -180,10 +179,10 @@ const OWN = /^(b-|b3d|bsel|radius|route|heat|pins|sat)/
 export function applyTheme() {
   document.documentElement.classList.toggle('dark', S.dark)
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.dark ? '#0c0c0e' : '#ecebe7')
-  if (!map?.isStyleLoaded()) return
+  if (!map || !styleReady) return
   applySky()
   if (S.mapStyle === 'satellite') { try { map.setPaintProperty('sat', 'raster-brightness-max', S.dark ? 0.55 : 1) } catch { /* */ } return }
-  if (S.mapStyle === 'couleur' && !S.dark) { if (tinted) { tinted = false; map.setStyle(STYLES.couleur, { diff: false }) } return }
+  if (S.mapStyle === 'couleur' && !S.dark) { if (tinted) { tinted = false; styleReady = false; map.setStyle(STYLES.couleur, { diff: false }) } return }
   const P = S.dark ? PALETTES.sombre : PALETTES.clair
   tinted = true
   for (const l of map.getStyle().layers as any[]) {
@@ -235,7 +234,7 @@ async function onStyle() {
     layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
       'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.62, 15.5, 0.82, 17.5, 1], 'symbol-sort-key': ['get', 'w'], 'symbol-z-order': 'source' } })
   try { (map as any).setLight({ anchor: 'map', position: [1.3, 210, 35], intensity: 0.38, color: '#ffffff' }) } catch { /* */ }
-  applyTheme(); set3D()
+  styleReady = true; applyTheme(); set3D()
   pushData(); drawRadius(); drawRoute(); setPinFilter()
 }
 
@@ -304,6 +303,8 @@ function makeMk() {
   return { root, el, marker: new maplibregl.Marker({ element: root, anchor: 'bottom' }) }
 }
 const selMk = makeMk(), nearMk = makeMk()
+// au-dessus des groupes et des épingles HTML (ajoutés après eux dans le DOM) : sélection > repère > plus proche
+selMk.root.style.zIndex = '4'; nearMk.root.style.zIndex = '2'
 function updateSelectedMarker() {
   const p = S.byId.get(S.selId!)
   if (!p) { selMk.marker.remove(); return }
@@ -379,6 +380,7 @@ const scheduleOverlays = debounce(() => { updateClusters(); updateLabels() }, 60
 
 // --- Toi / repère ---
 const meEl = document.createElement('div')
+meEl.style.zIndex = '3'
 meEl.innerHTML = '<div class="me"><span>bd Carnot</span><i></i></div>'
 const refMarker = new maplibregl.Marker({ element: meEl, anchor: 'bottom' }).setLngLat(CARNOT)
 export function setRef(pos: [number, number], label: string) {
