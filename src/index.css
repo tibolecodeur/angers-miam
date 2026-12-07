@@ -1,0 +1,171 @@
+@import "tailwindcss";
+/* Mode sombre piloté par la classe .dark sur <html> (le kit Liquid Glass la lit aussi) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base{
+  *{min-width:0}
+}
+/* Styles de l'appli non « layered » (pour passer devant maplibre-gl.css), mais sans remise à zéro globale :
+   les classes Tailwind des composants Liquid Glass gardent la main sur les boutons. */
+/* ===== Angers Miam — mise en page (le verre vient des composants Liquid Glass) ===== */
+:root{
+  --bg:#ecebe7;--card:#fff;--ink:#151515;--mute:#73716c;--line:#e7e5e0;--soft:#f4f3f0;
+  --acc:#e11d48;--blue:#2f7cf6;--open:#22c55e;--soon:#f59e0b;--r:22px;--g:12px;
+  --emoji:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji";
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --panel:rgba(255,255,255,.78);
+}
+.dark{--bg:#0c0c0e;--card:#17181b;--ink:#f1f1f1;--mute:#8d8f96;--line:#26272c;--soft:#202125;--panel:rgba(28,28,30,.8)}
+html,body{margin:0;height:100%;overflow-x:clip}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif,var(--emoji);letter-spacing:-.01em;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+#root{height:100%}
+a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
+.card{background:var(--card);border-radius:var(--r);padding:18px;overflow:hidden;position:relative}
+.lbl{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 10px}
+
+/* ---------- Grille bento (ordinateur) ---------- */
+#app{height:100%;display:grid;gap:var(--g);padding:var(--g);
+  grid-template-columns:340px minmax(0,1fr) 330px;grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:"brand map detail" "filters map detail" "list map side"}
+#brand{grid-area:brand;background:var(--ink);color:var(--card)}
+#filters{grid-area:filters;padding:16px 0 0;overflow:visible}
+#listCard{grid-area:list;display:flex;flex-direction:column;padding:16px 0 0}
+#mapCard{grid-area:map;padding:0}
+#detail{grid-area:detail;display:flex;flex-direction:column;overflow-y:auto;padding:18px 0 0}
+#side{grid-area:side;display:grid;gap:var(--g);grid-template-rows:auto minmax(0,1fr);align-content:start}
+#brand h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+#brand h1 span{color:var(--acc)}
+#status{font-size:12px;opacity:.7;margin-top:6px}
+.stats{display:flex;gap:18px;margin-top:14px}
+.stats b{display:block;font-size:26px;font-weight:800;line-height:1}
+.stats small{font-size:12px;opacity:.65}
+
+/* Liste */
+.it{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.it:hover,.it.sel{background:rgba(120,120,128,.12)}
+.it.closed{opacity:.55}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--c);position:relative}
+.ico[data-s]::after{content:"";position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--card)}
+.ico[data-s=o]::after{background:var(--open)}.ico[data-s=s]::after{background:var(--soon)}.ico[data-s=n]::after{background:var(--blue)}.ico[data-s=c]::after,.ico[data-s=u]::after{display:none}
+.it b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.it small i{font-style:normal;font-weight:600}
+.st-o{color:#16a34a}.st-s{color:#d97706}.st-n{color:var(--blue)}.st-c,.st-u{color:var(--mute)}
+.it em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
+.sk{height:54px;margin:4px 10px;border-radius:14px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* Fiche */
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;color:#fff;align-self:flex-start}
+.stline{font-weight:700;font-size:14px;display:flex;align-items:center;gap:7px}
+.stline::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.badges span{background:rgba(120,120,128,.12);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600}
+.rows{display:grid;gap:8px;margin-bottom:14px}
+.row{background:rgba(120,120,128,.1);border-radius:12px;padding:9px 12px;font-size:13px;display:grid;grid-template-columns:70px 1fr;gap:8px}
+.row>span{color:var(--mute)}
+.row a{color:inherit;overflow-wrap:anywhere}
+.hrs{display:grid;grid-template-columns:42px 1fr;gap:2px 8px}
+.hrs .today{font-weight:700}
+.acts{display:grid;gap:12px;margin:0 0 14px}
+
+/* Colonne droite */
+.bars{display:grid;gap:8px;overflow-y:auto;max-height:100%}
+.bar{display:grid;grid-template-columns:96px 1fr 30px;gap:8px;align-items:center;font-size:12px}
+.bar div{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar div i{display:block;height:100%;border-radius:99px;transition:width .3s}
+.bar em{font-style:normal;text-align:right;color:var(--mute);font-weight:600}
+
+/* ---------- Carte ---------- */
+#map{position:absolute;inset:0}
+.topbar{position:absolute;left:14px;right:14px;top:8px;z-index:3;display:flex;gap:8px;align-items:center}
+/* place pour que le verre gonfle sous le doigt sans être coupé */
+.mchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 6px 10px;margin:-6px -6px -10px;flex:1}
+.mchips::-webkit-scrollbar{display:none}
+.fabs{position:absolute;right:14px;bottom:84px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.dock{position:absolute;left:50%;bottom:34px;translate:-50% 0;z-index:3;display:flex;align-items:center;gap:16px}
+.maplibregl-ctrl-attrib{font-size:10px}
+
+/* ---------- Marqueurs HTML (bougent avec la carte : CSS, pas de verre WebGL) ---------- */
+.mk{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;--c:#e11d48;animation:pop .45s cubic-bezier(.2,1.5,.4,1) both;transform-origin:50% 100%}
+@keyframes pop{from{transform:scale(.3) translateY(10px);opacity:0}}
+.mk .disk{width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--c);display:grid;place-items:center;font-size:23px;box-shadow:0 8px 18px rgba(0,0,0,.3);position:relative}
+.mk .stem{width:3px;height:14px;background:linear-gradient(var(--c),rgba(255,255,255,.9));border-radius:2px}
+.mk .dot{width:9px;height:4px;border-radius:50%;background:rgba(0,0,0,.35)}
+.mk.big .disk{width:56px;height:56px;font-size:30px;border-width:4px}
+.mk.big .stem{height:18px}
+.mk.big::after{content:"";position:absolute;left:50%;bottom:-8px;width:70px;height:24px;border-radius:50%;border:2px solid var(--c);transform:translateX(-50%);animation:ring 1.6s ease-out infinite;pointer-events:none}
+@keyframes ring{0%{transform:translateX(-50%) scale(.4);opacity:.9}100%{transform:translateX(-50%) scale(1.5);opacity:0}}
+.mk .disk[data-s]::after{content:"";position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.disk[data-s=o]::after{background:var(--open)}.disk[data-s=s]::after{background:var(--soon)}.disk[data-s=n]::after{background:var(--blue)}.disk[data-s=c]::after,.disk[data-s=u]::after{display:none}
+.mk .near{position:absolute;bottom:calc(100% + 6px);background:var(--blue);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 4px 12px rgba(47,124,246,.4)}
+/* étiquettes : même verre que le kit, en CSS (60 % + givre, bord clair) */
+.lab,.cl,.walk{background:rgba(255,255,255,.72);color:#111;-webkit-backdrop-filter:blur(8px) saturate(180%);backdrop-filter:blur(8px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 .5px rgba(255,255,255,.6),0 6px 20px rgba(0,0,0,.18)}
+.dark .lab,.dark .cl,.dark .walk{background:rgba(40,40,40,.7);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 6px 20px rgba(0,0,0,.4)}
+.lab{display:flex;flex-direction:column;padding:7px 14px;border-radius:18px;white-space:nowrap;max-width:230px;animation:fade .25s both;cursor:pointer}
+.lab b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.lab small{font-size:11px;opacity:.75;display:flex;align-items:center;gap:5px}
+.lab small i{width:7px;height:7px;border-radius:50%;background:#aaa;flex:none}
+.lab small i[data-s=o]{background:var(--open)}.lab small i[data-s=s]{background:var(--soon)}.lab small i[data-s=n]{background:var(--blue)}
+.mk .lab{position:absolute;left:calc(100% - 6px);bottom:24px;z-index:-1;padding-left:18px}
+.mk.big .lab{bottom:34px}
+@keyframes fade{from{opacity:0;transform:translateX(-6px)}}
+.cl{display:flex;align-items:center;padding:5px 13px 5px 5px;border-radius:99px;gap:8px;cursor:pointer;animation:pop .35s both}
+.cl .em{display:flex}
+.cl .em span{width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px;border:2px solid #fff;margin-left:-9px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.cl .em span:first-child{margin-left:0}
+.cl b{font-size:15px;font-weight:800}
+.me{display:flex;flex-direction:column;align-items:center;gap:6px}
+.me i{width:20px;height:20px;border-radius:50%;background:var(--blue);border:3px solid #fff;animation:pulse 1.8s infinite}
+.me span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:9px;white-space:nowrap;background:var(--blue);color:#fff}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,124,246,.55)}100%{box-shadow:0 0 0 22px rgba(47,124,246,0)}}
+.walk{font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;white-space:nowrap}
+
+/* ---------- Prise en main ---------- */
+#coach .hole{position:fixed;border-radius:24px;box-shadow:0 0 0 9999px rgba(10,10,12,.45);transition:all .45s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+#coach .tip{transition:top .45s cubic-bezier(.3,1.2,.5,1),left .45s cubic-bezier(.3,1.2,.5,1)}
+
+@media (prefers-reduced-motion:reduce){.mk,.cl,.lab,.me i,.mk.big::after,.sk{animation:none!important}#coach .hole,#coach .tip{transition:none}}
+
+/* ---------- Tablette ---------- */
+@media (max-width:1150px) and (min-width:901px){
+  #app{grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"brand map" "filters map" "list map" "detail side"}
+}
+
+/* ---------- Mobile : carte plein écran ---------- */
+@media (max-width:900px){
+  html,body{overflow:hidden;overscroll-behavior:none}
+  #app{display:block;padding:0}
+  #mapCard{position:fixed;inset:0;border-radius:0}
+  .topbar{top:calc(8px + var(--safe-t));left:10px;right:10px}
+  .fabs{right:12px;bottom:calc(46vh + 92px + var(--safe-b));transition:bottom .45s cubic-bezier(.3,1.15,.5,1),opacity .2s}
+  #app:has(#sheet[data-state=closed]) .fabs{bottom:calc(84px + var(--safe-b))}
+  #app:has(#sheet[data-state=full]) .fabs{opacity:0;pointer-events:none}
+  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(76px + var(--safe-b))}
+
+  /* barre d'onglets : GlassTabs posé sur une capsule givrée (un panneau simple, règle du kit) */
+  #tabbar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-b));z-index:8;padding:4px;border-radius:99px;
+    background:var(--panel);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 30px rgba(0,0,0,.18)}
+  .dark #tabbar{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.5)}
+
+  /* panneau à glisser : un panneau simple, givré, aux coins concentriques */
+  #sheet{display:flex;flex-direction:column;position:fixed;left:8px;right:8px;bottom:calc(76px + var(--safe-b));z-index:7;height:46vh;
+    border-radius:38px;background:var(--panel);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 16px 48px -12px rgba(0,0,0,.35);
+    transition:height .5s cubic-bezier(.3,1.1,.5,1),transform .5s cubic-bezier(.3,1.1,.5,1);touch-action:none}
+  .dark #sheet{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 16px 48px -12px rgba(0,0,0,.6)}
+  #sheet[data-state=full]{height:calc(100dvh - 150px - var(--safe-t) - var(--safe-b));--panel:rgba(255,255,255,.94)}
+  .dark #sheet[data-state=full]{--panel:rgba(28,28,30,.94)}
+  #sheet[data-state=closed]{transform:translateY(calc(100% + 120px))}
+  #sheet.dragging{transition:none}
+  .grab{display:flex;align-items:center;gap:10px;padding:10px 16px 8px;cursor:grab;flex:none;position:relative}
+  .grab i{position:absolute;left:50%;top:7px;width:36px;height:5px;border-radius:9px;background:currentColor;opacity:.22;transform:translateX(-50%)}
+  .grab b{flex:1;font-size:20px;font-weight:700;letter-spacing:-.02em;margin-top:10px}
+  .views{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+  .views .ico{background:rgba(255,255,255,.7)}
+  .dark .views .ico{background:rgba(255,255,255,.08)}
+}
+

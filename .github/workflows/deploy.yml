@@ -1,0 +1,47 @@
+name: Mise en ligne
+
+# Construit le site (Vite + React) et le publie sur GitHub Pages.
+# Réglage à faire une fois : Settings → Pages → Source : « GitHub Actions ».
+on:
+  push:
+    branches: [main]
+  workflow_run:                # après la mise à jour hebdo des adresses (son push ne déclenche pas « push »)
+    workflows: ['Mise à jour des adresses']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
