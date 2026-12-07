@@ -36,7 +36,7 @@ export const S = {
   dark: !!P0.dark, is3D: P0.is3D !== false,
   mapStyle: (['doux', 'couleur', 'satellite'].includes(P0.mapStyle) ? P0.mapStyle : (mobileMQ.matches ? 'satellite' : 'doux')) as MapStyle,
   ref: { pos: CARNOT, label: 'bd Carnot' }, meta: null as any, statusText: 'Chargement des adresses…', loaded: false, failed: false,
-  lucky: [] as string[], bearing: 0, view: 'list' as View, sheet: 'closed' as Sheet, picking: false, coach: false,
+  lucky: [] as string[], bearing: 0, view: 'list' as View, sheet: 'closed' as Sheet, picking: false, coach: false, moving: false,
 }
 
 /* ---------- abonnement ---------- */

@@ -34,9 +34,10 @@ const throttle = (f: () => void, ms: number) => { let last = 0, t: number; retur
 export let map: maplibregl.Map
 let tinted = false
 
-/* ================= Le verre voit la carte, rafraîchi à l'arrêt =================
+/* ================= Le verre voit la carte en direct =================
    Le verre Liquid Glass repeint la page derrière lui (canvas de la carte compris : preserveDrawingBuffer).
-   Il reprend une image quand on le lui dit : on le prévient une fois la carte immobile. */
+   Pendant que la carte bouge, S.moving passe les boutons en `live` (fond relu à chaque image) ;
+   à l'arrêt, ils reprennent une dernière image puis ne redessinent plus rien. */
 const refreshGlass = debounce(() => document.querySelectorAll('[data-glass-host]').forEach(el => el.dispatchEvent(new Event('glass-measure'))), 80)
 
 /* ================= Panneau mobile ================= */
@@ -114,6 +115,8 @@ export function initMap(container: HTMLElement) {
   map.on('sourcedata', e => { if ((e as any).sourceId === 'places' && (e as any).isSourceLoaded) scheduleOverlays() })
   map.on('movestart', () => { if (map.getZoom() < 16) for (const [id, m] of labels) { m.remove(); labels.delete(id) } })
   map.on('idle', refreshGlass)
+  map.on('movestart', () => { if (!S.moving) { S.moving = true; emit() } })
+  map.on('moveend', () => { if (S.moving && !map.isMoving()) { S.moving = false; emit() } })
   map.on('rotate', () => { S.bearing = map.getBearing(); emitBearing() })
   map.on('click', e => {
     if (!S.picking) return
