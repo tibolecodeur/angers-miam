@@ -27,7 +27,7 @@ Contraintes du projet : **100 % gratuit**, sans clé API, sans compte, sans serv
 | Filtres | 15 catégories, ouvert maintenant, rayon (500 m / 1 km / 2 km), 7 ambiances, recherche |
 | Fiche | Statut, horaires de la semaine, adresse, téléphone, site, badges, Google Maps, itinéraire |
 | Extras | Tirage au hasard 🎲, repère personnalisé (appui long), géolocalisation, mode sombre, tutoriel |
-| Mobile | Style iOS « Liquid Glass » : carte plein écran, envies et onglets en verre, panneau à glisser |
+| Mobile | Style iOS « Liquid Glass » : carte plein écran, envies et onglets en verre, panneau à glisser (aussi depuis la liste), bouton retour qui referme le panneau, appui long sur iPhone, mise en page paysage (panneau à gauche) |
 | Ordinateur | Mise en page « bento grid » |
 | Appli | Installable sur téléphone (PWA), fonctionne avec peu de réseau |
 
@@ -76,7 +76,7 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 
 ### 3. L'interface (`src/` : React + [Liquid Glass UI](https://liquidglass.onemorethink.dev/))
 
-- **React 19 + Vite + Tailwind CSS v4**. `npm run build` produit un site statique dans `dist/`, publié par l'Action `deploy.yml`.
+- **React 19 + Vite + Tailwind CSS v4**. `npm run build` produit un site statique dans `dist/`, publié par l'Action `deploy.yml`. Les librairies (MapLibre, React, le reste) sont dans des fichiers à part, gardés en cache d'une mise en ligne à l'autre.
 - **Règle : les composants viennent au maximum de [Liquid Glass UI](https://liquidglass.onemorethink.dev/).** Avant d'écrire un bouton, un menu, des onglets, un champ, un curseur ou une notification, on cherche d'abord le composant du kit qui fait ce travail ([docs](https://liquidglass.onemorethink.dev/docs), [llms-full.txt](https://liquidglass.onemorethink.dev/llms-full.txt)) et on l'utilise comme la doc le montre. On l'installe avec `npx shadcn@latest add https://liquidglass.onemorethink.dev/r/<composant>.json` dans `src/components/liquid-glass/`, et **on ne modifie jamais ces fichiers** : on règle tout par les props et les classes. On suit aussi le guide « [Building a screen](https://liquidglass.onemorethink.dev/docs/layout) » (rangées de 40 ou 48 px, 8 px entre deux verres, icônes Hugeicons, panneaux simples et verre pour les contrôles). On n'écrit un élément maison que si aucun composant du kit ne convient, et dans ce cas on l'assemble avec les briques publiques du kit.
 - **Où servent les composants du kit :**
   - `GlassButton` : dé, Google Maps, boutons des panneaux ; `GlassButtonGroup` : Itinéraire / Appeler / Site, barre du bas sur ordinateur ;
@@ -86,14 +86,16 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 - **Le verre voit la carte en direct** : le canvas de MapLibre est lisible (`preserveDrawingBuffer`). `GlassButton` n'a pas d'option pour suivre un fond qui bouge ; `src/ui/MapGlass.tsx` assemble donc les boutons posés sur la carte (envies, bouton du menu, boussole, localisation) exactement comme `GlassButton`, avec `GlassLayer` (export public du kit) et son option `live` **toujours allumée** : la basculer recréerait le verre (voile blanc).
 - Les panneaux (fiche, liste, panneau mobile) sont des éléments simples givrés en CSS, comme le demande le guide du kit ; le verre est réservé aux contrôles.
 - Sans WebGL2, chaque composant garde son aspect CSS. Mode sombre via la classe `dark` sur `<html>`.
-- Icônes [Hugeicons](https://hugeicons.com/) (celles des exemples du kit), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji).
+- Icônes [Hugeicons](https://hugeicons.com/) (celles des exemples du kit), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji) réduits aux seuls emojis de l'appli (paramètre `text=` dans `index.html`, environ 30 Ko au lieu d'environ 900 Ko) : **un nouvel emoji (catégorie, ambiance) s'ajoute aussi à cette liste**.
+- Mobile = `(max-width:900px), (max-height:500px) and (pointer:coarse)` (`mobileMQ` dans `store.ts`, même requête dans `index.css`) ; téléphone en paysage = `landMQ`.
 - Préférences (filtres, thème, fond de carte) gardées dans le `localStorage`.
 
 ### 4. Appli installable (`sw.js` + `manifest.webmanifest`)
 
 Service worker :
 
-- appli et données : réseau d'abord, cache si hors ligne ;
+- page et données : réseau d'abord, cache si hors ligne ;
+- JS/CSS construits (`assets/`, nom à empreinte) : cache d'abord (jamais périmés) ;
 - tuiles déjà vues : cache d'abord (600 max) ;
 - librairies et polices : cache d'abord.
 

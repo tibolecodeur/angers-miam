@@ -25,12 +25,16 @@ const store = {
   set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* plein ou privé */ } },
 }
 export { store as storage }
-export const mobileMQ = matchMedia('(max-width:900px)')
+// Mobile : écran étroit, ou téléphone tenu en paysage (un grand iPhone dépasse 900 px de large mais pas 500 px de haut).
+// Même requête que dans index.css.
+export const mobileMQ = matchMedia('(max-width:900px), (max-height:500px) and (pointer:coarse)')
+/** Téléphone en paysage : le panneau se range sur le côté gauche au lieu du bas. */
+export const landMQ = matchMedia('(max-height:500px) and (orientation:landscape) and (max-width:900px), (max-height:500px) and (orientation:landscape) and (pointer:coarse)')
 
 const P0 = store.get('am.prefs') || {}
 export const S = {
   places: [] as Place[], byId: new Map<string, Place>(), cur: [] as Place[], base: [] as Place[],
-  counts: {} as Record<string, number>, openN: 0, selId: null as string | null, nearId: null as string | null,
+  counts: {} as Record<string, number>, openN: 0, curOpen: 0, curU: 0, selId: null as string | null, nearId: null as string | null,
   cats: new Set<string>((P0.cats || CAT_KEYS).filter((k: string) => CATS[k])),
   open: P0.open ?? true, hideU: !!P0.hideU, amb: new Set<string>(P0.amb || []), radius: (P0.radius || 0) as number,
   dark: !!P0.dark, is3D: P0.is3D !== false,
@@ -87,6 +91,8 @@ export function recompute() {
   }
   S.base = b
   S.cur = b.filter(p => S.cats.has(p.cat)).sort((x, y) => (+(ST_ORDER[y.st.s] >= 3) - +(ST_ORDER[x.st.s] >= 3)) || x.d - y.d)
+  S.curOpen = S.cur.filter(p => p.st.s === 'o' || p.st.s === 's').length
+  S.curU = S.cur.filter(p => p.st.s === 'u').length
   S.nearId = S.cur.find(p => p.st.s === 'o' || p.st.s === 's')?.id || S.cur[0]?.id || null
   S.counts = Object.fromEntries(CAT_KEYS.map(k => [k, 0]))
   for (const p of b) S.counts[p.cat]++

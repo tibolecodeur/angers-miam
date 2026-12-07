@@ -29,6 +29,10 @@ export function Coach() {
       const st = STEPS()[i], el = document.querySelector(st.t)
       if (!el) { endCoach(); return }
       let b = el.getBoundingClientRect() as { left: number; top: number; width: number; height: number }
+      // la boîte de contenu (la barre des envies a de grandes marges intérieures pour l'ombre du verre)
+      const cs = getComputedStyle(el), px = (v: string) => parseFloat(v) || 0
+      const pl = px(cs.paddingLeft), pt = px(cs.paddingTop)
+      b = { left: b.left + pl, top: b.top + pt, width: b.width - pl - px(cs.paddingRight), height: b.height - pt - px(cs.paddingBottom) }
       if (st.center) b = { left: b.left + b.width / 2 - 70, top: b.top + b.height / 2 - 70, width: 140, height: 140 }
       setR(b)
     }

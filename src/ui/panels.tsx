@@ -7,8 +7,8 @@ import { GlassSearch, type GlassSearchLayer } from '@/components/liquid-glass/gl
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { dayIntervals, hm } from '../../js/core.js'
-import { AMBIANCES, CATS, CAT_KEYS, S, dist, fmtD, loadData, update, useStore, walkMin, type Place } from '../store'
-import { flyToRadius, luck, select, setDark, setStyle, startPick, toggle3D } from '../map'
+import { AMBIANCES, CATS, CAT_KEYS, S, dist, fmtD, loadData, mobileMQ, update, useStore, walkMin, type Place } from '../store'
+import { flyToRadius, luck, openSheet, select, setDark, setStyle, startPick, toggle3D } from '../map'
 import { startCoach } from './Coach'
 import { IcArrow, IcCall, IcCopy, IcDice, IcGlobe, IcHelp, IcPin, IcPlace, IcRefresh, IcRoute, IcSync, IcTag, IcSparkles } from './icons'
 
@@ -55,10 +55,11 @@ export function ListPanel({ withSearch = true }: { withSearch?: boolean }) {
   const n = s.cur.length
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {withSearch && <div id="search" className="px-4 pt-1 pb-3"><SearchField className="w-full" /></div>}
-      <p className="mb-1 flex justify-between px-4 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+      {/* sur mobile, la recherche prend tout le panneau : le clavier laisse alors la place aux résultats */}
+      {withSearch && <div id="search" className="px-4 pt-1 pb-3" onFocusCapture={() => { if (mobileMQ.matches && S.sheet === 'half') openSheet(null, 'full') }}><SearchField className="w-full" /></div>}
+      <p className="mb-1 flex flex-wrap justify-between gap-x-3 px-4 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
         <span>Autour de {s.ref.label}</span>
-        <span>{n > 150 ? `150 / ${n}` : `${n} ${n > 1 ? 'lieux' : 'lieu'}`}</span>
+        <span>{n > 150 ? `150 / ${n}` : `${n} ${n > 1 ? 'lieux' : 'lieu'}`}{s.curU ? ` · ${s.curU} sans horaires` : ''}</span>
       </p>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {!s.loaded && !s.failed && Array.from({ length: 6 }, (_, i) => <div key={i} className="sk" />)}
@@ -102,7 +103,7 @@ export function FiltersPanel() {
       </div>
       <div className="mt-1 flex items-center justify-between">
         <p className="text-sm font-semibold">Ambiance</p>
-        <GlassButton size="sm" material="tinted" className={QUIET} disabled={!hasFilters}
+        <GlassButton size="sm" material="tinted" className={`hit ${QUIET}`} disabled={!hasFilters}
           onClick={() => update(() => { S.amb.clear(); S.radius = 0; S.open = true; S.hideU = false; S.cats = new Set(CAT_KEYS) })}>
           Réinitialiser
         </GlassButton>
@@ -111,7 +112,7 @@ export function FiltersPanel() {
         {Object.entries(AMBIANCES).map(([k, a]) => {
           const on = s.amb.has(k)
           return (
-            <GlassButton key={k} size="sm" material="tinted" aria-pressed={on} className={on ? BLUE : QUIET}
+            <GlassButton key={k} size="sm" material="tinted" aria-pressed={on} className={`hit ${on ? BLUE : QUIET}`}
               onClick={() => update(() => { on ? S.amb.delete(k) : S.amb.add(k) })}>
               {a.em} {a.label}
             </GlassButton>

@@ -77,7 +77,8 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 .bar em{font-style:normal;text-align:right;color:var(--mute);font-weight:600}
 
 /* ---------- Carte ---------- */
-#map{position:absolute;inset:0}
+/* contexte d'empilement propre : les épingles (même la sélectionnée) restent sous les envies et les boutons */
+#map{position:absolute;inset:0;z-index:0}
 /* le conteneur du canvas n'a pas de taille chez MapLibre : le verre l'ignorait (boîte vide) et montrait le fond blanc */
 #map .maplibregl-canvas-container{position:absolute;inset:0}
 .topbar{position:absolute;left:14px;right:14px;top:8px;z-index:3;display:flex;gap:8px;align-items:center}
@@ -133,6 +134,9 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 #coach .hole{position:fixed;border-radius:24px;box-shadow:0 0 0 9999px rgba(10,10,12,.45);transition:all .45s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
 #coach .tip{transition:top .45s cubic-bezier(.3,1.2,.5,1),left .45s cubic-bezier(.3,1.2,.5,1)}
 
+/* zone de toucher agrandie (44 px environ) sans changer le dessin du bouton */
+.hit::after{content:"";position:absolute;inset:-4px}
+
 @media (prefers-reduced-motion:reduce){.mk,.cl,.lab,.me i,.mk.big::after,.sk{animation:none!important}#coach .hole,#coach .tip{transition:none}}
 
 /* ---------- Tablette ---------- */
@@ -141,16 +145,25 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
     grid-template-areas:"brand map" "filters map" "list map" "detail side"}
 }
 
-/* ---------- Mobile : carte plein écran ---------- */
-@media (max-width:900px){
+/* ---------- Mobile : carte plein écran ----------
+   Même requête que mobileMQ (store.ts) : écran étroit, ou téléphone tenu en paysage.
+   Hauteurs en svh (petite hauteur de Safari, barres affichées) : le panneau ne change pas de taille
+   quand la barre d'adresse apparaît ou disparaît (vh d'abord, pour les navigateurs qui ne connaissent pas svh). */
+@media (max-width:900px), (max-height:500px) and (pointer:coarse){
   html,body{overflow:hidden;overscroll-behavior:none}
   #app{display:block;padding:0}
   #mapCard{position:fixed;inset:0;border-radius:0}
   .topbar{top:calc(8px + var(--safe-t));left:10px;right:10px}
-  .fabs{right:12px;bottom:calc(46vh + 92px + var(--safe-b));transition:bottom .45s cubic-bezier(.3,1.15,.5,1),opacity .2s}
+  /* au-dessus du panneau, mais jamais sur la barre des envies (petits écrans : iPhone SE) :
+     164 px de boutons + 64 px pour la barre du haut */
+  .fabs{right:12px;bottom:min(calc(46vh + 92px + var(--safe-b)),calc(100% - 228px - var(--safe-t)));
+    bottom:min(calc(46svh + 92px + var(--safe-b)),calc(100% - 228px - var(--safe-t)));transition:bottom .45s cubic-bezier(.3,1.15,.5,1),opacity .2s}
   #app:has(#sheet[data-state=closed]) .fabs{bottom:calc(84px + var(--safe-b))}
-  #app:has(#sheet[data-state=full]) .fabs{opacity:0;pointer-events:none}
-  #map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(68px + var(--safe-b))}
+  #app:has(#sheet[data-state=full]) .fabs{opacity:0;pointer-events:none;visibility:hidden;transition:bottom .45s cubic-bezier(.3,1.15,.5,1),opacity .2s,visibility 0s .2s}
+  /* crédits de la carte : à gauche des boutons ronds, et cachés derrière un panneau ouvert (on les voyait à travers) */
+  #map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(68px + var(--safe-b));transition:opacity .2s}
+  #map .maplibregl-ctrl-bottom-right{right:68px}
+  #app:has(#sheet:not([data-state=closed])) #map :is(.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left){opacity:0;visibility:hidden}
 
   /* barre d'onglets : GlassTabs posé sur une capsule givrée (un panneau simple, règle du kit) */
   #tabbar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-b));z-index:8;padding:4px;border-radius:99px;
@@ -159,7 +172,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   .dark #tabbar{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.5)}
 
   /* panneau à glisser : un panneau simple, givré, aux coins concentriques */
-  #sheet{display:flex;flex-direction:column;position:fixed;left:8px;right:8px;bottom:calc(76px + var(--safe-b));z-index:7;height:46vh;
+  #sheet{display:flex;flex-direction:column;position:fixed;left:8px;right:8px;bottom:calc(76px + var(--safe-b));z-index:7;height:46vh;height:46svh;
     border-radius:38px;background:var(--panel);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 16px 48px -12px rgba(0,0,0,.35);
     transition:height .5s cubic-bezier(.3,1.1,.5,1),transform .5s cubic-bezier(.3,1.1,.5,1);touch-action:none}
@@ -170,9 +183,27 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   #sheet.dragging{transition:none}
   .grab{display:flex;align-items:center;gap:10px;padding:10px 16px 8px;cursor:grab;flex:none;position:relative}
   .grab i{position:absolute;left:50%;top:7px;width:36px;height:5px;border-radius:9px;background:currentColor;opacity:.22;transform:translateX(-50%)}
-  .grab b{flex:1;font-size:20px;font-weight:700;letter-spacing:-.02em;margin-top:10px}
-  .views{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+  /* une seule ligne, même sur 320 px (iPhone SE) */
+  .grab b{flex:1;font-size:clamp(17px,5.4vw,20px);font-weight:700;letter-spacing:-.02em;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grab .hit::after{inset:-6px}
+  /* clip-path : le verre des boutons qu'on fait défiler ne déborde plus du panneau */
+  .views{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;clip-path:inset(0 round 0 0 38px 38px)}
   .views .ico{background:rgba(255,255,255,.7)}
   .dark .views .ico{background:rgba(255,255,255,.08)}
 }
 
+/* ---------- Téléphone en paysage : le panneau devient une colonne à gauche ----------
+   Même requête que landMQ (store.ts). */
+@media (max-height:500px) and (orientation:landscape) and (max-width:900px), (max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .topbar{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+  #sheet,#sheet[data-state=full]{left:calc(8px + env(safe-area-inset-left,0px));right:auto;width:min(400px,52vw);
+    top:calc(64px + var(--safe-t));bottom:calc(76px + var(--safe-b));height:auto;--panel:rgba(255,255,255,.9)}
+  .dark #sheet,.dark #sheet[data-state=full]{--panel:rgba(28,28,30,.9)}
+  #sheet[data-state=closed]{transform:translateX(calc(-100% - 40px))}
+  .grab{cursor:default;padding-top:8px}
+  .grab i{display:none}
+  .grab b{margin-top:0}
+  #app .fabs,#app:has(#sheet) .fabs{right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(84px + var(--safe-b));opacity:1;pointer-events:auto;visibility:visible}
+  #tabbar{left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+  #app:has(#sheet) #map :is(.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left){opacity:1;visibility:visible}
+}

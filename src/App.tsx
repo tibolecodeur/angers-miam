@@ -3,7 +3,7 @@ import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSe
 import { GlassMenu, GlassMenuCheckboxItem, GlassMenuContent, GlassMenuGroup, GlassMenuItem, GlassMenuLabel, GlassMenuRadioGroup, GlassMenuRadioItem, GlassMenuSeparator, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu'
 import { MapGlassButton } from './ui/MapGlass'
 import { GlassToaster } from '@/components/liquid-glass/glass-toast'
-import { CATS, CAT_KEYS, S, mobileMQ, update, useStore, type MapStyle, type View } from './store'
+import { CATS, CAT_KEYS, S, landMQ, mobileMQ, update, useStore, type MapStyle, type View } from './store'
 import { closeSheet, initMap, locate, luck, onBearing, openSheet, resetNorth, setDark, setStyle, startPick, toggle3D } from './map'
 import { DetailPanel, FiltersPanel, ListPanel, LuckButton, QUIET, SettingsPanel, STYLE_OPTIONS } from './ui/panels'
 import { Coach, startCoach } from './ui/Coach'
@@ -110,7 +110,11 @@ function MapMenu() {
 /** Boussole + localisation, en verre clair qui suit la carte. */
 function MapButtons() {
   const needle = useRef<HTMLSpanElement>(null)
-  useEffect(() => onBearing(b => { if (needle.current) needle.current.style.transform = `rotate(${-b}deg)` }), [])
+  useEffect(() => {
+    // l'aiguille de l'icône penche de 45° (nord-est) : on la redresse pour qu'elle montre le nord
+    const turn = (b: number) => { if (needle.current) needle.current.style.transform = `rotate(${-b - 45}deg)` }
+    turn(S.bearing); return onBearing(turn)
+  }, [])
   return (
     // deux boutons de verre clair en direct, à 8 px l'un de l'autre (la règle du kit)
     <div role="toolbar" aria-label="Vue de la carte" className="flex flex-col gap-2">
@@ -178,40 +182,78 @@ const TITLES: Record<View, string> = { list: '', filters: 'Filtres', detail: 'Fi
 function MobileUI() {
   const s = useStore()
   const sheet = useRef<HTMLDivElement>(null)
+  const views = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y0: number; h0: number } | null>(null)
-  const title = s.view === 'list' ? `${s.cur.length} ${s.open ? 'ouverts' : 'lieux'} autour de toi` : TITLES[s.view]
-  const down = (e: RPE) => {
-    if ((e.target as HTMLElement).closest('button')) return
-    drag.current = { y0: e.clientY, h0: sheet.current!.offsetHeight }
-    sheet.current!.classList.add('dragging'); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  // « ouverts » ne compte que les lieux vraiment ouverts (les horaires inconnus sont comptés à part, sous la recherche)
+  const title = s.view === 'list' ? (s.open ? `${s.curOpen} ${s.curOpen > 1 ? 'ouverts' : 'ouvert'} autour de toi` : `${s.cur.length} lieux autour de toi`) : TITLES[s.view]
+  // le geste qui redimensionne le panneau (en-tête, ou liste déjà en haut tirée vers le bas)
+  const begin = (y: number) => {
+    if (landMQ.matches) return false // en paysage le panneau est une colonne de hauteur fixe
+    drag.current = { y0: y, h0: sheet.current!.offsetHeight }
+    sheet.current!.classList.add('dragging'); return true
   }
-  const move = (e: RPE) => { if (drag.current) sheet.current!.style.height = Math.max(80, drag.current.h0 + (drag.current.y0 - e.clientY)) + 'px' }
-  const up = () => {
+  const follow = (y: number) => { if (drag.current) sheet.current!.style.height = Math.max(80, drag.current.h0 + (drag.current.y0 - y)) + 'px' }
+  const end = () => {
     if (!drag.current) return; drag.current = null
     const el = sheet.current!, h = el.offsetHeight, vh = innerHeight
     el.classList.remove('dragging'); el.style.height = ''
     openSheet(null, h < vh * 0.25 ? 'closed' : h > vh * 0.6 ? 'full' : 'half')
   }
+  const down = (e: RPE) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    if (begin(e.clientY)) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  // Tirer la liste vers le bas quand elle est déjà en haut fait descendre le panneau (comme une feuille iOS).
+  // Écouteurs natifs non passifs : il faut empêcher le défilement de la page pendant ce geste.
+  useEffect(() => {
+    const v = views.current!
+    let y0 = 0, armed = false
+    const ts = (e: TouchEvent) => { armed = e.touches.length === 1 && v.scrollTop <= 0 && !(e.target as HTMLElement).closest('input,[role=slider],[role=switch]'); y0 = e.touches[0].clientY }
+    const tm = (e: TouchEvent) => {
+      const y = e.touches[0].clientY
+      if (!drag.current) {
+        if (!armed || y - y0 < 8 || v.scrollTop > 0) { if (Math.abs(y - y0) > 8) armed = false; return }
+        if (!begin(y0)) { armed = false; return }
+      }
+      e.preventDefault(); follow(y)
+    }
+    const te = () => { armed = false; end() }
+    v.addEventListener('touchstart', ts, { passive: true })
+    v.addEventListener('touchmove', tm, { passive: false })
+    v.addEventListener('touchend', te); v.addEventListener('touchcancel', te)
+    return () => { v.removeEventListener('touchstart', ts); v.removeEventListener('touchmove', tm); v.removeEventListener('touchend', te); v.removeEventListener('touchcancel', te) }
+  }, [])
   const tab = s.sheet === 'closed' ? 'explore' : s.view === 'detail' ? null : s.view
   const tabLabel = (icon: React.ReactNode, t: string) => <span className="flex flex-col items-center gap-0.5 leading-none">{icon}<span className="text-[10px]">{t}</span></span>
+  // Retoucher l'onglet déjà ouvert referme le panneau (le contrôle segmenté ne signale que les changements).
+  // L'état est lu à l'appui, avant que le contrôle ne réagisse.
+  const openAtPress = useRef<View | null>(null)
+  const press = () => { openAtPress.current = S.sheet !== 'closed' && S.view !== 'detail' ? S.view : null }
+  const retap = (e: React.MouseEvent) => {
+    const label = (e.target as Element).closest('[role=radio]')?.getAttribute('aria-label')
+    const v = ({ Liste: 'list', Filtres: 'filters', Carte: 'settings' } as Record<string, View>)[label || '']
+    if (v && openAtPress.current === v && S.sheet !== 'closed' && S.view === v) { e.stopPropagation(); closeSheet() } // le contrôle ne doit pas le rouvrir
+    openAtPress.current = null
+  }
   return (
     <>
-      <div id="sheet" ref={sheet} data-state={s.sheet} aria-hidden={s.sheet === 'closed'}>
-        <div className="grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {/* fermé : inert (ni clavier ni lecteur d'écran n'y entrent) */}
+      <div id="sheet" ref={sheet} data-state={s.sheet} inert={s.sheet === 'closed'}>
+        <div className="grab" onPointerDown={down} onPointerMove={e => follow(e.clientY)} onPointerUp={end} onPointerCancel={end}>
           <i />
           <b>{title}</b>
-          <GlassButton size="sm" material="tinted" aria-label="Fermer" className={`w-8 !px-0 ${QUIET}`} onClick={closeSheet}><IcClose /></GlassButton>
+          <GlassButton size="sm" material="tinted" aria-label="Fermer" className={`w-8 !px-0 hit ${QUIET}`} onClick={closeSheet}><IcClose /></GlassButton>
         </div>
-        <div className="views">
+        <div className="views" ref={views}>
           {s.view === 'list' && <ListPanel />}
           {s.view === 'filters' && <FiltersPanel />}
           {s.view === 'detail' && <DetailPanel />}
           {s.view === 'settings' && <SettingsPanel />}
         </div>
       </div>
-      <nav id="tabbar" aria-label="Navigation">
+      <nav id="tabbar" aria-label="Navigation" onPointerDownCapture={press} onClickCapture={retap}>
         <GlassTabs aria-label="Navigation" size="lg" value={tab} className="w-full justify-between [&>*]:flex-1"
-          onValueChange={v => v === 'explore' ? closeSheet() : openSheet(v as View)}
+          onValueChange={v => v === 'explore' ? closeSheet() : openSheet(v as View, S.sheet === 'full' ? 'full' : 'half')}
           options={[
             { value: 'explore', label: tabLabel(<IcExplore />, 'Explorer'), 'aria-label': 'Explorer' },
             { value: 'list', label: tabLabel(<IcList />, 'Liste'), 'aria-label': 'Liste' },

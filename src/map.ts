@@ -2,7 +2,7 @@
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { toast } from '@/components/liquid-glass/glass-toast'
-import { CATS, CARNOT, ST_ORDER, S, dist, emit, fmtD, mobileMQ, onData, recompute, savePrefs, walkMin, whenFirstData, type MapStyle, type Place, type Sheet, type View } from './store'
+import { CATS, CARNOT, ST_ORDER, S, dist, emit, fmtD, landMQ, mobileMQ, onData, recompute, savePrefs, walkMin, whenFirstData, type MapStyle, type Place, type Sheet, type View } from './store'
 
 const PALETTES = {
   clair: { bg: '#eef1e7', water: '#9fcdf0', green: '#c6e3b3', road: '#ffffff', roadCase: '#d9dccf', text: '#56645a', halo: '#eef1e7', building: '#f4efe6' },
@@ -43,16 +43,40 @@ const refreshGlass = debounce(() => document.querySelectorAll('[data-glass-host]
 
 /* ================= Panneau mobile ================= */
 export function openSheet(view: View | null, state: Sheet = 'half') {
+  // fiche ouverte depuis un autre onglet : le bouton retour y ramènera
+  if (view === 'detail') { if (S.sheet === 'closed') backView = null; else if (S.view !== 'detail') backView = S.view }
+  else if (view) backView = null
   if (view) S.view = view
   S.sheet = mobileMQ.matches ? state : 'closed'
   emit()
+  syncHistory()
   setTimeout(() => map?.easeTo({ padding: mapPadding(), duration: 300 }), 10)
 }
 export const closeSheet = () => openSheet(null, 'closed')
 export function mapPadding() {
   if (!mobileMQ.matches || S.sheet === 'closed') return { top: 0, bottom: 0, left: 0, right: 0 }
-  return { top: 60, bottom: (document.getElementById('sheet')?.offsetHeight || 300) + 40, left: 0, right: 0 }
+  const el = document.getElementById('sheet')
+  // paysage : le panneau est une colonne à gauche
+  if (landMQ.matches) return { top: 60, bottom: 0, left: (el?.offsetWidth || 300) + 16, right: 0 }
+  return { top: 60, bottom: (el?.offsetHeight || 300) + 40, left: 0, right: 0 }
 }
+
+/* ===== Bouton retour (Android, geste retour) : il referme le panneau au lieu de quitter le site =====
+   Une entrée d'historique tant que le panneau est ouvert ; la fiche ouverte depuis la liste revient à la liste. */
+let histOpen = false, ignorePop = 0, backView: View | null = null
+function syncHistory() {
+  if (ignorePop) return // un retour est en cours : on reprend quand il est arrivé (sinon il défait la nouvelle entrée)
+  const open = mobileMQ.matches && S.sheet !== 'closed'
+  if (open && !histOpen) { history.pushState({ amSheet: 1 }, ''); histOpen = true }
+  else if (!open && histOpen) { histOpen = false; ignorePop++; history.back() }
+}
+addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop--; syncHistory(); return }
+  if (!histOpen) return
+  histOpen = false
+  if (S.sheet !== 'closed' && S.view === 'detail' && backView) { const v = backView; backView = null; openSheet(v, S.sheet) }
+  else closeSheet()
+})
 
 /* ================= Actions ================= */
 export function select(id: string, fly: boolean) {
@@ -88,7 +112,8 @@ export function setDark(on = !S.dark) { S.dark = on; savePrefs(); applyTheme(); 
 export function startPick() {
   S.picking = true; map.getCanvas().style.cursor = 'crosshair'
   if (mobileMQ.matches) closeSheet()
-  toast.info('Touche la carte', { id: 'pick', description: 'pour placer ton repère', duration: 6000 })
+  toast.info('Touche la carte', { id: 'pick', description: 'pour placer ton repère', duration: 6000,
+    action: { label: 'Annuler', onAction: () => { S.picking = false; map.getCanvas().style.cursor = '' } } })
 }
 export function locate() {
   if (!navigator.geolocation) { toast.error('Géolocalisation indisponible'); return }
@@ -108,7 +133,7 @@ export function initMap(container: HTMLElement) {
     preserveDrawingBuffer: true, // le verre doit pouvoir relire le canvas de la carte
   } as any)
   map.on('style.load', onStyle)
-  map.on('click', 'pins', e => { if (!S.picking) select(e.features![0].properties.id, false) })
+  map.on('click', 'pins', e => { if (!S.picking && Date.now() - lpAt > 800) select(e.features![0].properties.id, false) })
   map.on('mouseenter', 'pins', () => { map.getCanvas().style.cursor = 'pointer' })
   map.on('mouseleave', 'pins', () => { map.getCanvas().style.cursor = '' })
   map.on('move', throttle(updateClusters, 140))
@@ -122,11 +147,31 @@ export function initMap(container: HTMLElement) {
     S.picking = false; map.getCanvas().style.cursor = ''
     setRef([e.lngLat.lng, e.lngLat.lat], 'ton repère'); toast.success('Repère placé', { id: 'pick' })
   })
-  map.on('contextmenu', e => { setRef([e.lngLat.lng, e.lngLat.lat], 'ton repère'); toast.success('Repère placé', { description: 'appui long sur la carte' }) })
+  map.on('contextmenu', e => longPress(e.lngLat))
+  // Safari iOS n'envoie pas « contextmenu » sur un appui long : on le détecte nous-mêmes (un doigt, immobile 550 ms)
+  let lpT = 0, p0: maplibregl.Point | null = null
+  const stop = () => { clearTimeout(lpT); p0 = null }
+  map.on('touchstart', e => {
+    stop()
+    if (e.originalEvent.touches.length !== 1 || S.picking) return
+    p0 = e.point; const ll = e.lngLat
+    lpT = window.setTimeout(() => { p0 = null; longPress(ll) }, 550)
+  })
+  map.on('touchmove', e => { if (p0 && (e.originalEvent.touches.length !== 1 || e.point.dist(p0) > 10)) stop() })
+  map.on('touchend', stop); map.on('touchcancel', stop)
+  map.on('movestart', stop)
   refMarker.addTo(map)
   onData(() => { pushData(); drawRadius(); if (S.selId && S.byId.has(S.selId)) updateSelectedMarker() })
   whenFirstData(intro)
-  mobileMQ.addEventListener('change', () => { S.sheet = 'closed'; emit(); setTimeout(() => map.resize(), 50) })
+  mobileMQ.addEventListener('change', () => { S.sheet = 'closed'; emit(); syncHistory(); setTimeout(() => map.resize(), 50) })
+  landMQ.addEventListener('change', () => setTimeout(() => { map.resize(); map.easeTo({ padding: mapPadding(), duration: 0 }) }, 50))
+}
+/** Appui long (ou clic droit) : place le repère. Android envoie aussi « contextmenu » : un seul repère par geste. */
+let lpAt = 0
+function longPress(ll: maplibregl.LngLat) {
+  if (Date.now() - lpAt < 1500) return
+  lpAt = Date.now(); navigator.vibrate?.(15)
+  setRef([ll.lng, ll.lat], 'ton repère'); toast.success('Repère placé', { description: 'appui long sur la carte' })
 }
 // boussole : la rotation va vite, on ne passe pas par emit() (tout React) mais par un petit abonnement
 const bearingSubs = new Set<(b: number) => void>()
@@ -143,9 +188,21 @@ const ICON_W = 46, ICON_H = 60, PR = 2
 const DOT: Record<string, string> = { o: '#22c55e', s: '#f59e0b', n: '#2f7cf6' }
 const EMOJI = '"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji"'
 let iconCache: Record<string, ImageData> | null = null
+// La police d'emojis (Android, ordinateur) peut arriver après la carte : on ne l'attend que 800 ms,
+// puis on redessine les épingles quand elle est là (sinon elles restaient vides toute la session).
+const emojiFont = (document.fonts?.load(`20px "Noto Color Emoji"`, Object.values(CATS).map(c => c.em).join('')) ?? Promise.resolve()).then(() => { fontReady = true }, () => { fontReady = true })
+let fontReady = false, redrawQueued = false
 async function buildIcons() {
   if (iconCache) return iconCache
-  try { await Promise.race([document.fonts.load('22px "Noto Color Emoji"', '🍕🍔'), new Promise(r => setTimeout(r, 800))]) } catch { /* */ }
+  await Promise.race([emojiFont, new Promise(r => setTimeout(r, 800))])
+  if (!fontReady && !redrawQueued) {
+    redrawQueued = true
+    emojiFont.then(async () => {
+      iconCache = null
+      const fresh = await buildIcons()
+      for (const [name, img] of Object.entries(fresh)) if (map?.hasImage(name)) map.updateImage(name, img)
+    })
+  }
   const cache: Record<string, ImageData> = {}
   const cv = document.createElement('canvas'); cv.width = ICON_W * PR; cv.height = ICON_H * PR
   const ctx = cv.getContext('2d', { willReadFrequently: true })!
