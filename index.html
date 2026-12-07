@@ -3,116 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#ecebe7">
 <meta name="description" content="Carte 3D des adresses où manger à Angers : ouvert maintenant, filtres, itinéraire.">
 <title>Angers Miam</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-<link rel="preload" href="data/places.json" as="fetch" crossorigin>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
-<link href="css/app.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 </head>
-<body data-sheet="closed" data-view="list">
-<main id="app">
-  <section class="card" id="brand">
-    <h1>Angers <span>Miam</span></h1>
-    <div id="status">Chargement des adresses…</div>
-    <div class="stats">
-      <div><b id="sTotal">–</b><small>adresses</small></div>
-      <div><b id="sOpen">–</b><small>ouvertes</small></div>
-      <div><b id="sNear">–</b><small>la + proche</small></div>
-    </div>
-  </section>
-
-  <section class="card" id="mapCard">
-    <div id="map" aria-label="Carte des restaurants"></div>
-    <div class="topbar">
-      <div class="mchips" id="mchips" role="toolbar" aria-label="Catégories"></div>
-      <button class="gbtn glass" id="bMore" aria-label="Réglages de la carte">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-      </button>
-    </div>
-    <div class="fabs">
-      <button class="gbtn" id="bCompass" aria-label="Remettre le nord en haut">
-        <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="#d4d4d4" stroke-dasharray="1 3.1"/><path d="M15 3l3 6h-6z" fill="#e11d48"/><text x="15" y="20" text-anchor="middle" font-size="11" font-weight="800" font-family="Archivo,sans-serif" fill="#151515">N</text></svg>
-      </button>
-      <button class="gbtn glass" id="bLoc" aria-label="Me localiser">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3L14 21z"/></svg>
-      </button>
-    </div>
-    <div class="dock glass" id="dock">
-      <div class="seg2 styles"><button data-s="doux">Doux</button><button data-s="couleur">Couleur</button><button data-s="satellite">Satellite</button></div>
-      <button class="pill" data-act="3d">3D</button>
-      <button class="pill" data-act="dark">Sombre</button>
-      <button class="pill" data-act="ref">Placer mon repère</button>
-      <button class="pill" data-act="reload">Actualiser</button>
-      <button class="pill" data-act="help" aria-label="Revoir le tutoriel">?</button>
-    </div>
-    <div id="toast" role="status" aria-live="polite"></div>
-  </section>
-
-  <div id="sheet">
-    <div class="grab" id="grab"><i></i><b id="sheetTitle">Autour de toi</b><button id="sheetClose" aria-label="Fermer">✕</button></div>
-    <div class="views" id="views">
-      <section class="card view" id="filters">
-        <label class="sw" id="fOpenRow"><span>Ouvert maintenant<small>Cache ce qui est fermé</small></span><input type="checkbox" id="fOpen"></label>
-        <label class="sw"><span>Masquer les horaires inconnus<small>Lieux sans horaires dans OSM</small></span><input type="checkbox" id="fHideU"></label>
-        <div class="seg" id="radius"><button data-r="0">Partout</button><button data-r="500">500 m</button><button data-r="1000">1 km</button><button data-r="2000">2 km</button></div>
-        <div class="sub-h"><p class="lbl">Ambiance</p><button class="link" id="fReset">Réinitialiser</button></div>
-        <div class="chips" id="amb"></div>
-      </section>
-
-      <section class="card view" id="listCard">
-        <div class="search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="q" type="search" placeholder="Nom, cuisine, rue…" autocomplete="off" aria-label="Rechercher">
-          <kbd>/</kbd>
-        </div>
-        <p class="lbl"><span>Autour de <span id="refName">bd Carnot</span></span><span id="lCount"></span></p>
-        <div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
-      </section>
-
-      <section class="card view" id="detail">
-        <div class="ph"><div>
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          Choisis un lieu sur la carte<br>ou dans la liste.
-        </div></div>
-      </section>
-
-      <section class="card view" id="settings">
-        <p class="lbl">Fond de carte</p>
-        <div class="seg styles"><button data-s="doux">Doux</button><button data-s="couleur">Couleur</button><button data-s="satellite">Satellite</button></div>
-        <label class="sw" style="margin-top:12px"><span>Bâtiments en 3D</span><input type="checkbox" id="s3d"></label>
-        <label class="sw"><span>Mode sombre</span><input type="checkbox" id="sDark"></label>
-        <div class="acts" style="margin-top:14px">
-          <button class="act" data-act="ref">Placer mon repère</button>
-          <button class="act" data-act="help">Revoir le tutoriel</button>
-          <button class="act" data-act="reload">Actualiser</button>
-          <button class="act" data-act="live">Forcer depuis OSM</button>
-        </div>
-        <p class="lbl" id="sData" style="margin-top:14px"></p>
-      </section>
-
-      <aside id="side">
-        <button id="luck"><b>Je sais pas quoi manger</b><small>Tirage au hasard parmi ce qui est ouvert</small></button>
-        <section class="card"><p class="lbl">Répartition</p><div class="bars" id="bars"></div></section>
-      </aside>
-    </div>
-  </div>
-
-  <nav class="glass" id="navbar" aria-label="Navigation">
-    <button data-nav="explore" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg>Explorer</button>
-    <button data-nav="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Liste</button>
-    <button data-nav="filters" id="navFilters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filtres</button>
-    <button data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Carte</button>
-  </nav>
-  <button class="glass" id="fab" aria-label="Je sais pas quoi manger">🎲</button>
-</main>
-
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script type="module" src="js/app.js"></script>
+<body>
+<div id="root"></div>
+<noscript>Angers Miam a besoin de JavaScript pour afficher la carte.</noscript>
+<script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

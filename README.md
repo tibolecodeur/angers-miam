@@ -27,7 +27,7 @@ Contraintes du projet : **100 % gratuit**, sans clé API, sans compte, sans serv
 | Filtres | 15 catégories, ouvert maintenant, rayon (500 m / 1 km / 2 km), 7 ambiances, recherche |
 | Fiche | Statut, horaires de la semaine, adresse, téléphone, site, badges, Google Maps, itinéraire |
 | Extras | Tirage au hasard 🎲, repère personnalisé (appui long), géolocalisation, mode sombre, tutoriel |
-| Mobile | Carte plein écran, chips en verre, barre de navigation, panneau à glisser |
+| Mobile | Style iOS « Liquid Glass » : carte plein écran, envies et onglets en verre, panneau à glisser |
 | Ordinateur | Mise en page « bento grid » |
 | Appli | Installable sur téléphone (PWA), fonctionne avec peu de réseau |
 
@@ -39,7 +39,7 @@ Contraintes du projet : **100 % gratuit**, sans clé API, sans compte, sans serv
 OpenStreetMap ──(Overpass API)──► GitHub Action (chaque lundi)
                                      │  classe, nettoie, précalcule les horaires
                                      ▼
-                              data/places.json ──► site statique (GitHub Pages)
+                              data/places.json ──► site React construit par Vite (GitHub Pages)
                                                      │  MapLibre GL + tuiles OpenFreeMap / Esri
                                                      ▼
                                                 navigateur / appli installée
@@ -65,20 +65,27 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 2. `data/places.json` (le fichier de l'Action) ;
 3. Overpass en direct, tous les miroirs en parallèle (secours).
 
-### 2. La carte (`js/app.js`)
+### 2. La carte (`src/map.ts`)
 
 - **[MapLibre GL JS](https://maplibre.org/)** pour le rendu WebGL (3D, inclinaison, rotation).
 - **Fonds de carte gratuits** : [OpenFreeMap](https://openfreemap.org/) (Doux = Positron recoloré, Couleur = Liberty) et [Esri World Imagery](https://www.arcgis.com/) pour le satellite, avec les noms de rues OpenFreeMap par-dessus.
-- **Épingles en WebGL** : les icônes sont dessinées une seule fois dans un canvas (une par catégorie × statut), puis affichées par le GPU. Le HTML (effet verre) est réservé à quelques éléments : lieu sélectionné, plus proche, étiquettes (24 max, sans chevauchement), groupes.
+- **Épingles en WebGL** : les icônes sont dessinées une seule fois dans un canvas (une par catégorie × statut), puis affichées par le GPU. Le HTML est réservé à quelques éléments : lieu sélectionné, plus proche, étiquettes (24 max, sans chevauchement), groupes.
 - **Regroupement** natif de MapLibre, avec les icônes les plus présentes dans chaque groupe.
 - **Carte de chaleur** quand on dézoome.
-- **Bâtiment surligné** : on retrouve le bâtiment sous le lieu dans les tuiles vectorielles et on l'extrude à la couleur de la catégorie.
+- **Bâtiment surligné** : on retrouve le bâtiment sous le lieu dans les tuiles vectorielles (le plus petit qui contient le point) et on l'extrude à la couleur de la catégorie.
 
-### 3. L'interface (`index.html` + `css/app.css`)
+### 3. L'interface (`src/` : React + [Liquid Glass UI](https://liquidglass.onemorethink.dev/))
 
-- HTML / CSS / JavaScript natifs (modules ES), **sans framework ni étape de build**.
-- **Un seul DOM pour deux mises en page** : grille bento sur ordinateur, et sur mobile carte plein écran avec panneau à glisser (`display: contents` pour passer de l'une à l'autre).
-- Effet verre (`backdrop-filter`), police [Archivo](https://fonts.google.com/specimen/Archivo), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji) pour un rendu identique sur tous les systèmes.
+- **React 19 + Vite + Tailwind CSS v4**. `npm run build` produit un site statique dans `dist/`, publié par l'Action `deploy.yml`.
+- **Composants [Liquid Glass UI](https://liquidglass.onemorethink.dev/)** (verre dessiné en WebGL2), installés tels quels avec `npx shadcn add` dans `src/components/liquid-glass/` (à ne pas modifier : on règle tout par les props et les classes). Où ils servent :
+  - `GlassButton` : envies sur la carte, dé, Google Maps, boutons des panneaux ; `GlassButtonGroup` : boussole + localisation, Itinéraire / Appeler / Site, barre du bas sur ordinateur ;
+  - `GlassTabs` : barre d'onglets mobile, fond de carte ; `GlassMenu` : réglages de la carte (choix du fond, cases 3D / sombre, actions) ;
+  - `GlassSearch` : recherche dans trois couches (lieux, envies, ambiances) ; `RangeSlider` : rayon ; `Switch` : ouvert maintenant, horaires inconnus, 3D, sombre ;
+  - `GlassActionButton` : copier l'adresse, actualiser ; `GlassSlideToConfirm` : forcer le téléchargement depuis OSM ; `GlassCard` : tutoriel ; `GlassToaster` + `toast()` : messages (le dé propose « Autre »).
+- **Le verre voit la carte** : le canvas de MapLibre est lisible (`preserveDrawingBuffer`) et le verre reprend une image de la carte **quand elle s'arrête** (événement `idle`), pas à chaque image : fluide sur téléphone.
+- Les panneaux (fiche, liste, panneau mobile) sont des éléments simples givrés en CSS, comme le demande le guide du kit ; le verre est réservé aux contrôles.
+- Sans WebGL2, chaque composant garde son aspect CSS. Mode sombre via la classe `dark` sur `<html>`.
+- Icônes [Hugeicons](https://hugeicons.com/) (celles des exemples du kit), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji).
 - Préférences (filtres, thème, fond de carte) gardées dans le `localStorage`.
 
 ### 4. Appli installable (`sw.js` + `manifest.webmanifest`)
@@ -92,32 +99,37 @@ Service worker :
 ## Arborescence
 
 ```
-├── index.html                  structure de la page
-├── css/app.css                 styles (bento, mobile, verre, marqueurs)
-├── js/
-│   ├── core.js                 logique partagée : catégories, classement, horaires
-│   └── app.js                  carte, filtres, fiche, panneau mobile, tutoriel
+├── index.html                  point d'entrée (Vite)
+├── src/
+│   ├── main.tsx, App.tsx       mise en page : bento (ordinateur), carte plein écran + panneau (mobile)
+│   ├── store.ts                état, filtres, chargement des données
+│   ├── map.ts                  carte MapLibre, épingles, groupes, étiquettes, trajet
+│   ├── ui/                     panneaux, tutoriel, icônes
+│   ├── components/liquid-glass/  composants Liquid Glass UI (copiés tels quels)
+│   └── index.css               Tailwind + styles de l'appli
+├── js/core.js                  logique partagée site + script Node : catégories, classement, horaires
 ├── data/
 │   ├── places.json             adresses (générées par l'Action)
 │   └── report.md               rapport qualité de la dernière mise à jour
 ├── scripts/
 │   ├── update-data.mjs         téléchargement + nettoyage + contrôles
 │   └── hours.mjs               précalcul des horaires
-├── .github/workflows/
-│   └── update-data.yml         mise à jour chaque lundi
-├── sw.js, manifest.webmanifest appli installable
-└── icons/                      icônes de l'appli
+├── public/                     sw.js, manifest, icônes (copiés tels quels)
+└── .github/workflows/
+    ├── update-data.yml         mise à jour des adresses chaque lundi
+    └── deploy.yml              construction + mise en ligne sur GitHub Pages
 ```
 
 ## Lancer en local
 
 ```bash
 npm install
+npm run dev     # http://localhost:5173
+npm run build   # site final dans dist/ (npm run preview pour le tester)
 npm run data    # met à jour data/places.json (besoin d'internet)
-npm run serve   # http://localhost:3000
 ```
 
-Le site doit être servi en http(s) (modules JS, service worker) : il ne fonctionne pas en ouvrant `index.html` en double-clic.
+Mise en ligne : l'Action **Mise en ligne** construit et publie le site à chaque push sur `main` et après chaque mise à jour des adresses. Réglage à faire une fois dans le dépôt : **Settings → Pages → Source : GitHub Actions**.
 
 Pour forcer une mise à jour des adresses : onglet **Actions → Mise à jour des adresses → Run workflow**.
 
@@ -136,3 +148,4 @@ Favoris et « à tester », ajout manuel de lieux, vrai itinéraire piéton (OSR
 - Données : © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL
 - Tuiles : [OpenFreeMap](https://openfreemap.org/), © OpenMapTiles ; imagerie © Esri, Maxar
 - Rendu : [MapLibre GL JS](https://maplibre.org/) (BSD) ; horaires : [opening_hours.js](https://github.com/opening-hours/opening_hours.js) (LGPL)
+- Interface : [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT), [UI SDK](https://www.npmjs.com/package/@ui-sdk/react) (Apache-2.0), [Hugeicons](https://hugeicons.com/) (MIT)

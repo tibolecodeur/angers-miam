@@ -1,8 +1,9 @@
 // Service worker : appli installable + rapide + utilisable avec peu de réseau.
-const V = 'am-v1';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'am-v3';
+// Les fichiers JS/CSS construits par Vite ont un nom qui change à chaque version : ils sont mis en cache au premier passage.
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tiles.openfreemap.org', 'server.arcgisonline.com'];
-const LIBS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const LIBS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const MAX_TILES = 600;
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
