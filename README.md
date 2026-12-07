@@ -77,12 +77,13 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 ### 3. L'interface (`src/` : React + [Liquid Glass UI](https://liquidglass.onemorethink.dev/))
 
 - **React 19 + Vite + Tailwind CSS v4**. `npm run build` produit un site statique dans `dist/`, publié par l'Action `deploy.yml`.
-- **Composants [Liquid Glass UI](https://liquidglass.onemorethink.dev/)** (verre dessiné en WebGL2), installés tels quels avec `npx shadcn add` dans `src/components/liquid-glass/` (à ne pas modifier : on règle tout par les props et les classes). Où ils servent :
-  - `GlassButton` : envies sur la carte, dé, Google Maps, boutons des panneaux ; `GlassButtonGroup` : boussole + localisation, Itinéraire / Appeler / Site, barre du bas sur ordinateur ;
+- **Règle : les composants viennent au maximum de [Liquid Glass UI](https://liquidglass.onemorethink.dev/).** Avant d'écrire un bouton, un menu, des onglets, un champ, un curseur ou une notification, on cherche d'abord le composant du kit qui fait ce travail ([docs](https://liquidglass.onemorethink.dev/docs), [llms-full.txt](https://liquidglass.onemorethink.dev/llms-full.txt)) et on l'utilise comme la doc le montre. On l'installe avec `npx shadcn@latest add https://liquidglass.onemorethink.dev/r/<composant>.json` dans `src/components/liquid-glass/`, et **on ne modifie jamais ces fichiers** : on règle tout par les props et les classes. On suit aussi le guide « [Building a screen](https://liquidglass.onemorethink.dev/docs/layout) » (rangées de 40 ou 48 px, 8 px entre deux verres, icônes Hugeicons, panneaux simples et verre pour les contrôles). On n'écrit un élément maison que si aucun composant du kit ne convient, et dans ce cas on l'assemble avec les briques publiques du kit.
+- **Où servent les composants du kit :**
+  - `GlassButton` : dé, Google Maps, boutons des panneaux ; `GlassButtonGroup` : Itinéraire / Appeler / Site, barre du bas sur ordinateur ;
   - `GlassTabs` : barre d'onglets mobile, fond de carte ; `GlassMenu` : réglages de la carte (choix du fond, cases 3D / sombre, actions) ;
   - `GlassSearch` : recherche dans trois couches (lieux, envies, ambiances) ; `RangeSlider` : rayon ; `Switch` : ouvert maintenant, horaires inconnus, 3D, sombre ;
   - `GlassActionButton` : copier l'adresse, actualiser ; `GlassSlideToConfirm` : forcer le téléchargement depuis OSM ; `GlassCard` : tutoriel ; `GlassToaster` + `toast()` : messages (le dé propose « Autre »).
-- **Le verre voit la carte** : le canvas de MapLibre est lisible (`preserveDrawingBuffer`) et le verre reprend une image de la carte **quand elle s'arrête** (événement `idle`), pas à chaque image : fluide sur téléphone.
+- **Le verre voit la carte en direct** : le canvas de MapLibre est lisible (`preserveDrawingBuffer`). `GlassButton` n'a pas d'option pour suivre un fond qui bouge ; `src/ui/MapGlass.tsx` assemble donc les boutons posés sur la carte (envies, bouton du menu, boussole, localisation) exactement comme `GlassButton`, avec `GlassLayer` (export public du kit) et son option `live` **toujours allumée** : la basculer recréerait le verre (voile blanc).
 - Les panneaux (fiche, liste, panneau mobile) sont des éléments simples givrés en CSS, comme le demande le guide du kit ; le verre est réservé aux contrôles.
 - Sans WebGL2, chaque composant garde son aspect CSS. Mode sombre via la classe `dark` sur `<html>`.
 - Icônes [Hugeicons](https://hugeicons.com/) (celles des exemples du kit), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji).
@@ -104,8 +105,8 @@ Service worker :
 │   ├── main.tsx, App.tsx       mise en page : bento (ordinateur), carte plein écran + panneau (mobile)
 │   ├── store.ts                état, filtres, chargement des données
 │   ├── map.ts                  carte MapLibre, épingles, groupes, étiquettes, trajet
-│   ├── ui/                     panneaux, tutoriel, icônes
-│   ├── components/liquid-glass/  composants Liquid Glass UI (copiés tels quels)
+│   ├── ui/                     panneaux, tutoriel, icônes, verre en direct sur la carte (MapGlass)
+│   ├── components/liquid-glass/  composants Liquid Glass UI (copiés tels quels, jamais modifiés)
 │   └── index.css               Tailwind + styles de l'appli
 ├── js/core.js                  logique partagée site + script Node : catégories, classement, horaires
 ├── data/
