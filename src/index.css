@@ -78,10 +78,18 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 
 /* ---------- Carte ---------- */
 #map{position:absolute;inset:0}
+/* le conteneur du canvas n'a pas de taille chez MapLibre : le verre l'ignorait (boîte vide) et montrait le fond blanc */
+#map .maplibregl-canvas-container{position:absolute;inset:0}
 .topbar{position:absolute;left:14px;right:14px;top:8px;z-index:3;display:flex;gap:8px;align-items:center}
 /* place pour que le verre gonfle sous le doigt sans être coupé */
-.mchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 6px 10px;margin:-6px -6px -10px;flex:1}
+.mchips{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;
+  padding:12px 14px 44px;margin:-12px -14px -44px;flex:1;
+  /* place sous les envies pour l'ombre du verre (sinon la barre déborde et défile en hauteur) ; cette marge laisse passer les gestes vers la carte */
+  pointer-events:none;
+  /* les envies s'effacent aux bords au lieu d'être coupées net */
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}
 .mchips::-webkit-scrollbar{display:none}
+.mchips>*{pointer-events:auto}
 .fabs{position:absolute;right:14px;bottom:84px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 .dock{position:absolute;left:50%;bottom:34px;translate:-50% 0;z-index:3;display:flex;align-items:center;gap:16px}
 .maplibregl-ctrl-attrib{font-size:10px}
@@ -143,7 +151,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   .fabs{right:12px;bottom:calc(46vh + 92px + var(--safe-b));transition:bottom .45s cubic-bezier(.3,1.15,.5,1),opacity .2s}
   #app:has(#sheet[data-state=closed]) .fabs{bottom:calc(84px + var(--safe-b))}
   #app:has(#sheet[data-state=full]) .fabs{opacity:0;pointer-events:none}
-  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(76px + var(--safe-b))}
+  #map .maplibregl-ctrl-bottom-right,#map .maplibregl-ctrl-bottom-left{bottom:calc(68px + var(--safe-b))}
 
   /* barre d'onglets : GlassTabs posé sur une capsule givrée (un panneau simple, règle du kit) */
   #tabbar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-b));z-index:8;padding:4px;border-radius:99px;

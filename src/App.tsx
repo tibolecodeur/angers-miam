@@ -66,12 +66,12 @@ function CatChips() {
     if (mobileMQ.matches && S.sheet === 'closed' && k !== 'all') openSheet('list')
   }
   const chip = (k: string, label: string, n: number, on: boolean) => (
-    <GlassButton key={k} size="lg" material={on ? 'tinted' : 'clear'} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>
+    <GlassButton key={k} size="lg" material={on ? 'tinted' : 'clear'} tint={0.3} pull={false} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>
       {label}<span className="ms-1.5 rounded-full bg-black/10 px-1.5 text-xs font-bold tabular-nums dark:bg-white/15">{n}</span>
     </GlassButton>
   )
   return (
-    <div id="mchips" role="toolbar" aria-label="Envies" className="mchips">
+    <div id="mchips" role="toolbar" aria-label="Envies" className="mchips" onScroll={e => { if (e.currentTarget.scrollTop) e.currentTarget.scrollTop = 0 }}>
       {chip('all', 'Tout', s.base.length, all)}
       {order.map(k => chip(k, `${CATS[k].em} ${CATS[k].label}`, s.counts[k] || 0, !all && s.cats.has(k)))}
     </div>
@@ -83,7 +83,12 @@ function MapMenu() {
   const s = useStore()
   return (
     <GlassMenu>
-      <GlassMenuTrigger aria-label="Réglages de la carte" className="w-12 shrink-0 px-0"><IcLayers /></GlassMenuTrigger>
+      {/* déclencheur posé sur un groupe en verre clair : même transparence que les envies, et le menu sort de ce verre */}
+      <GlassButtonGroup size="lg" material="clear" tint={0.3} className="shrink-0">
+        <GlassMenuTrigger asChild>
+          <GlassButtonGroupItem aria-label="Réglages de la carte" className="w-12 !px-0"><IcLayers /></GlassButtonGroupItem>
+        </GlassMenuTrigger>
+      </GlassButtonGroup>
       <GlassMenuContent align="end">
         <GlassMenuGroup>
           <GlassMenuLabel>Fond de carte</GlassMenuLabel>
@@ -108,7 +113,7 @@ function MapButtons() {
   const needle = useRef<HTMLSpanElement>(null)
   useEffect(() => onBearing(b => { if (needle.current) needle.current.style.transform = `rotate(${-b}deg)` }), [])
   return (
-    <GlassButtonGroup orientation="vertical" size="lg" material="clear" aria-label="Vue de la carte">
+    <GlassButtonGroup orientation="vertical" size="lg" material="clear" tint={0.3} aria-label="Vue de la carte">
       <GlassButtonGroupItem aria-label="Remettre le nord en haut" onClick={resetNorth}><span ref={needle} className="flex"><IcCompass /></span></GlassButtonGroupItem>
       <GlassButtonGroupItem aria-label="Me localiser" onClick={locate}><IcLocate /></GlassButtonGroupItem>
     </GlassButtonGroup>
