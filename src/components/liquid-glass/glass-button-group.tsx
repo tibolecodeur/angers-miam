@@ -66,6 +66,8 @@ export type GlassButtonGroupProps = {
   material?: GlassMaterial
   /** Clear glass: how much tint covers the backdrop (0–1). */
   tint?: number
+  /** Clear glass: repaint the backdrop every frame (content that moves behind it, like a map). Ajout Angers Miam. */
+  live?: boolean
   /** Stops every item from being used. They stay reachable with the arrow keys, so the group keeps its tab stop. */
   disabled?: boolean
   /** Whether the arrow keys wrap from the last item to the first (default true). Set on the outermost group. */
@@ -159,6 +161,7 @@ export function GlassButtonGroup({
   children,
   orientation = 'horizontal',
   size = 'md',
+  live = false,
   material = 'tinted',
   tint,
   disabled,
@@ -194,7 +197,7 @@ export function GlassButtonGroup({
       {...rest}
     >
       {/* The glass layer must be the host's first child. */}
-      {popup ? <GlassPopupAnchor popup={popup} /> : <GlassLayer material={material} tint={tint} optics={vertical ? STACKED : undefined} />}
+      {popup ? <GlassPopupAnchor popup={popup} /> : <GlassLayer material={material} tint={tint} live={live} optics={vertical ? STACKED : undefined} />}
       <GroupContext.Provider value={{ size, vertical }}>{children}</GroupContext.Provider>
     </Frame>
   )
