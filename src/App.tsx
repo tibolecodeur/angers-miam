@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type PointerEvent as RPE } from 'react'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassTabs } from '@/components/liquid-glass'
 import { GlassMenu, GlassMenuCheckboxItem, GlassMenuContent, GlassMenuGroup, GlassMenuItem, GlassMenuLabel, GlassMenuRadioGroup, GlassMenuRadioItem, GlassMenuSeparator, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu'
+import { MapGlassButton } from './ui/MapGlass'
 import { GlassToaster } from '@/components/liquid-glass/glass-toast'
 import { CATS, CAT_KEYS, S, mobileMQ, update, useStore, type MapStyle, type View } from './store'
 import { closeSheet, initMap, locate, luck, onBearing, openSheet, resetNorth, setDark, setStyle, startPick, toggle3D } from './map'
@@ -65,11 +66,13 @@ function CatChips() {
     update(() => { S.cats = k === 'all' || (S.cats.size === 1 && S.cats.has(k)) ? new Set(CAT_KEYS) : new Set([k]) })
     if (mobileMQ.matches && S.sheet === 'closed' && k !== 'all') openSheet('list')
   }
-  const chip = (k: string, label: string, n: number, on: boolean) => (
-    <GlassButton key={k} size="lg" material={on ? 'tinted' : 'clear'} tint={0.3} pull={false} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>
-      {label}<span className="ms-1.5 rounded-full bg-black/10 px-1.5 text-xs font-bold tabular-nums dark:bg-white/15">{n}</span>
-    </GlassButton>
-  )
+  const chip = (k: string, label: string, n: number, on: boolean) => {
+    const inner = <>{label}<span className="ms-1.5 rounded-full bg-black/10 px-1.5 text-xs font-bold tabular-nums dark:bg-white/15">{n}</span></>
+    // choisie : verre teinté bleu (sa couleur, pas la carte) ; sinon verre clair qui suit la carte en direct
+    return on
+      ? <GlassButton key={k} size="lg" material="tinted" pull={false} aria-pressed className="shrink-0 bg-[#007aff] text-white" onClick={() => pick(k)}>{inner}</GlassButton>
+      : <MapGlassButton key={k} pull={false} aria-pressed={false} className="shrink-0" onClick={() => pick(k)}>{inner}</MapGlassButton>
+  }
   return (
     <div id="mchips" role="toolbar" aria-label="Envies" className="mchips" onScroll={e => { if (e.currentTarget.scrollTop) e.currentTarget.scrollTop = 0 }}>
       {chip('all', 'Tout', s.base.length, all)}
@@ -83,12 +86,10 @@ function MapMenu() {
   const s = useStore()
   return (
     <GlassMenu>
-      {/* déclencheur posé sur un groupe en verre clair : même transparence que les envies, et le menu sort de ce verre */}
-      <GlassButtonGroup size="lg" material="clear" tint={0.3} className="shrink-0">
-        <GlassMenuTrigger asChild>
-          <GlassButtonGroupItem aria-label="Réglages de la carte" className="w-12 !px-0"><IcLayers /></GlassButtonGroupItem>
-        </GlassMenuTrigger>
-      </GlassButtonGroup>
+      {/* déclencheur : un bouton de verre clair qui suit la carte en direct, comme les envies */}
+      <GlassMenuTrigger asChild>
+        <MapGlassButton aria-label="Réglages de la carte" className="w-12 !px-0"><IcLayers /></MapGlassButton>
+      </GlassMenuTrigger>
       <GlassMenuContent align="end">
         <GlassMenuGroup>
           <GlassMenuLabel>Fond de carte</GlassMenuLabel>
@@ -108,15 +109,16 @@ function MapMenu() {
   )
 }
 
-/** Boussole + localisation : deux actions sur la même chose (la vue), un seul corps de verre. */
+/** Boussole + localisation, en verre clair qui suit la carte. */
 function MapButtons() {
   const needle = useRef<HTMLSpanElement>(null)
   useEffect(() => onBearing(b => { if (needle.current) needle.current.style.transform = `rotate(${-b}deg)` }), [])
   return (
-    <GlassButtonGroup orientation="vertical" size="lg" material="clear" tint={0.3} aria-label="Vue de la carte">
-      <GlassButtonGroupItem aria-label="Remettre le nord en haut" onClick={resetNorth}><span ref={needle} className="flex"><IcCompass /></span></GlassButtonGroupItem>
-      <GlassButtonGroupItem aria-label="Me localiser" onClick={locate}><IcLocate /></GlassButtonGroupItem>
-    </GlassButtonGroup>
+    // deux boutons de verre clair en direct, à 8 px l'un de l'autre (la règle du kit)
+    <div role="toolbar" aria-label="Vue de la carte" className="flex flex-col gap-2">
+      <MapGlassButton aria-label="Remettre le nord en haut" className="w-12 !px-0" onClick={resetNorth}><span ref={needle} className="flex"><IcCompass /></span></MapGlassButton>
+      <MapGlassButton aria-label="Me localiser" className="w-12 !px-0" onClick={locate}><IcLocate /></MapGlassButton>
+    </div>
   )
 }
 
