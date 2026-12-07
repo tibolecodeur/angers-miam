@@ -1,13 +1,11 @@
 import { CATS, AMBIANCES, ENDPOINTS, QUERY, normalizeAll, simpleParse, status, openLate, openSunday, dayIntervals, hm } from './core.js';
-import { ico, iconPath } from './icons.js';
 
 /* ================= Réglages ================= */
 const CARNOT = [-0.5468, 47.4752];
-// Couleurs : toutes lues dans les jetons CSS (css/app.css), pour suivre le thème clair / sombre
-const tok = n => getComputedStyle(document.body).getPropertyValue(n).trim();
-const mapPal = () => ({bg:tok('--map-land'), water:tok('--map-water'), green:tok('--map-green'), road:tok('--map-road'), roadCase:tok('--map-road-case'),
-  text:tok('--map-text'), halo:tok('--map-halo'), building:tok('--map-building'), ink:tok('--map-ink'), spot:tok('--map-spot'), sky:tok('--map-sky')});
-const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+const PALETTES = {
+  clair: {bg:'#eef1e7', water:'#9fcdf0', green:'#c6e3b3', road:'#ffffff', roadCase:'#d9dccf', text:'#56645a', halo:'#eef1e7', building:'#f4efe6'},
+  sombre:{bg:'#141a22', water:'#1b3550', green:'#18291f', road:'#2a3240', roadCase:'#1d232d', text:'#9fb0c2', halo:'#141a22', building:'#2a3342'}
+};
 const OFM = 'https://tiles.openfreemap.org';
 const SAT = {version:8, glyphs:`${OFM}/fonts/{fontstack}/{range}.pbf`,
   sources:{
@@ -18,10 +16,10 @@ const SAT = {version:8, glyphs:`${OFM}/fonts/{fontstack}/{range}.pbf`,
     {id:'sat', type:'raster', source:'sat', paint:{'raster-saturation':.15, 'raster-contrast':.06}},
     {id:'sat-roads', type:'symbol', source:'openmaptiles', 'source-layer':'transportation_name', minzoom:14,
       layout:{'symbol-placement':'line', 'text-field':['get','name'], 'text-font':['Noto Sans Regular'], 'text-size':12},
-      paint:{'text-color':'#fdfaef', 'text-halo-color':'rgba(45,22,15,.7)', 'text-halo-width':1.4}},
+      paint:{'text-color':'#fff', 'text-halo-color':'rgba(0,0,0,.65)', 'text-halo-width':1.4}},
     {id:'sat-places', type:'symbol', source:'openmaptiles', 'source-layer':'place', filter:['in',['get','class'],['literal',['city','town','village','suburb','quarter','neighbourhood']]],
-      layout:{'text-field':['get','name'], 'text-font':['Noto Sans Bold'], 'text-size':['match',['get','class'],'city',18,13]},
-      paint:{'text-color':'#fdfaef', 'text-halo-color':'rgba(45,22,15,.7)', 'text-halo-width':1.6}}
+      layout:{'text-field':['get','name'], 'text-font':['Noto Sans Bold'], 'text-size':['match',['get','class'],'city',18,13], 'text-transform':'uppercase', 'text-letter-spacing':.08},
+      paint:{'text-color':'#fff', 'text-halo-color':'rgba(0,0,0,.6)', 'text-halo-width':1.6}}
   ]};
 const STYLES = {doux:`${OFM}/styles/positron`, couleur:`${OFM}/styles/liberty`, satellite:SAT};
 const ST_ORDER = {o:4, s:3, u:2, n:1, c:0};
@@ -50,10 +48,9 @@ const S = {
   cats: new Set((P0.cats || Object.keys(CATS)).filter(k => CATS[k])),
   open: P0.open ?? true, hideU: !!P0.hideU, amb: new Set(P0.amb || []), radius: P0.radius || 0,
   dark: !!P0.dark, is3D: P0.is3D !== false,
-  mapStyle: STYLES[P0.mapStyle] ? P0.mapStyle : 'doux',
+  mapStyle: STYLES[P0.mapStyle] ? P0.mapStyle : (mobile.matches ? 'satellite' : 'doux'),
   ref: {pos: CARNOT, label: 'bd Carnot'}, meta: null, tinted: false, lucky: []
 };
-document.documentElement.dataset.theme = S.dark ? 'dark' : 'light';
 const savePrefs = () => store.set('am.prefs', {cats:[...S.cats], open:S.open, hideU:S.hideU, amb:[...S.amb], radius:S.radius, dark:S.dark, is3D:S.is3D, mapStyle:S.mapStyle});
 
 /* ================= Données ================= */
@@ -92,7 +89,7 @@ async function loadData({force = false, live = false} = {}){
     return;
   } catch(e){ clearTimeout(to); (e.errors || [e]).forEach(x => errs.push(x.name === 'AbortError' ? 'délai dépassé' : x.message)); }
   if (!S.places.length) {
-    setStatus('Échec du chargement : ' + errs.join(', '));
+    setStatus('Échec du chargement — ' + errs.join(' · '));
     $('#list').innerHTML = '<div class="empty">Impossible de charger les adresses. Réessaie avec « Actualiser ».</div>';
   } else toast('OSM injoignable, données actuelles conservées');
 }
@@ -102,7 +99,7 @@ function ingest(data){
   S.places = data.places;
   S.byId = new Map(S.places.map(p => [p.id, p]));
   const d = data.generatedAt ? new Date(data.generatedAt).toLocaleDateString('fr-FR') : '?';
-  setStatus(`${data.source?.includes('direct') ? 'OSM en direct' : 'OSM'}, mis à jour le ${d}`);
+  setStatus(`${data.source?.includes('direct') ? 'OSM en direct' : 'OSM'} · mis à jour le ${d}`);
   $('#sTotal').textContent = S.places.length;
   refreshStatuses(true);
   if (!introDone) intro();
@@ -163,21 +160,19 @@ function render(){
 
   // chips catégories sur la carte (triées par nombre)
   const order = Object.keys(CATS).sort((x, y) => counts[y] - counts[x]);
-  $('#mchips').innerHTML = `<button type="button" class="mchip all${all ? ' on' : ''}" data-k="all" aria-pressed="${all}">Tout<em>${b.length}</em></button>`
-    + order.filter(k => counts[k] || S.cats.has(k) && !all).map(k => `<button type="button" class="mchip${!all && S.cats.has(k) ? ' on' : ''}" data-k="${k}" aria-pressed="${!all && S.cats.has(k)}">${ico(k, 18)}${CATS[k].label}<em>${counts[k]}</em></button>`).join('');
+  $('#mchips').innerHTML = `<button class="mchip glass all${all ? ' on' : ''}" data-k="all">Tout<em>${b.length}</em></button>`
+    + order.filter(k => counts[k] || S.cats.has(k) && !all).map(k => `<button class="mchip glass${!all && S.cats.has(k) ? ' on' : ''}" data-k="${k}">${CATS[k].em} ${CATS[k].label}<em>${counts[k]}</em></button>`).join('');
   // ambiances
-  $('#amb').innerHTML = Object.entries(AMBIANCES).map(([k, a]) => `<button type="button" class="chip${S.amb.has(k) ? ' on' : ''}" data-a="${k}" aria-pressed="${S.amb.has(k)}">${a.label}</button>`).join('');
+  $('#amb').innerHTML = Object.entries(AMBIANCES).map(([k, a]) => `<button class="chip${S.amb.has(k) ? ' on' : ''}" data-a="${k}">${a.em} ${a.label}</button>`).join('');
   $('#fOpen').checked = S.open; $('#fHideU').checked = S.hideU;
   $$('#radius button').forEach(x => x.classList.toggle('on', +x.dataset.r === S.radius));
   // stats + répartition
   const openN = S.places.filter(p => p.st.s === 'o' || p.st.s === 's').length;
   $('#sOpen').textContent = openN;
-  const openCur = S.cur.filter(p => p.st.s === 'o' || p.st.s === 's').length;
-  $('#mOpen').textContent = `${openCur} ${openCur > 1 ? 'ouverts' : 'ouvert'}`;
   const near = S.byId.get(S.nearId);
-  $('#sNear').textContent = near ? fmtD(near.d) : 'aucune';
+  $('#sNear').textContent = near ? fmtD(near.d) : '–';
   const max = Math.max(1, ...Object.values(counts));
-  $('#bars').innerHTML = order.map(k => `<div class="bar"><span>${ico(k, 16)}${CATS[k].label}</span><div><i style="--v:${(counts[k]/max).toFixed(3)}"></i></div><em>${counts[k]}</em></div>`).join('');
+  $('#bars').innerHTML = order.map(k => `<div class="bar"><span>${CATS[k].em} ${CATS[k].label}</span><div><i style="width:${counts[k]/max*100}%;background:${CATS[k].color}"></i></div><em>${counts[k]}</em></div>`).join('');
   // liste
   $('#refName').textContent = S.ref.label;
   $('#lCount').textContent = S.cur.length > 150 ? `150 / ${S.cur.length}` : S.cur.length + (S.cur.length > 1 ? ' lieux' : ' lieu');
@@ -190,9 +185,9 @@ function render(){
 }
 const itemHTML = p => {
   const c = CATS[p.cat], st = p.st;
-  return `<button type="button" class="it${p.id === S.selId ? ' sel' : ''}${st.s === 'c' || st.s === 'n' ? ' closed' : ''}" data-id="${esc(p.id)}">
-    <span class="ico" data-s="${st.s}">${ico(p.cat, 20)}</span>
-    <span><b>${esc(p.name)}</b><small><span class="st st-${st.s}">${esc(st.label)}</span><span>${esc((p.cuisine || [])[0] || c.label)}</span></small></span>
+  return `<button class="it${p.id === S.selId ? ' sel' : ''}${st.s === 'c' || st.s === 'n' ? ' closed' : ''}" data-id="${esc(p.id)}">
+    <span class="ico" style="--c:${c.color}" data-s="${st.s}">${c.em}</span>
+    <span><b>${esc(p.name)}</b><small><i class="st-${st.s}">${esc(st.label)}</i> · ${esc((p.cuisine || [])[0] || c.label)}</small></span>
     <em>${fmtD(p.d)}</em></button>`;
 };
 function sheetTitle(){
@@ -200,7 +195,7 @@ function sheetTitle(){
   if (v === 'filters') return 'Filtres';
   if (v === 'settings') return 'Carte';
   if (v === 'detail') return 'Fiche du lieu';
-  return 'Autour de toi';
+  return `${S.cur.length} ${S.open ? 'ouverts' : 'lieux'} autour de toi`;
 }
 
 /* ================= Interactions panneaux ================= */
@@ -235,7 +230,7 @@ document.addEventListener('keydown', e => {
 const DAYS = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 function hoursHTML(p){
   const h = p.hours; if (!h) return '';
-  if (!h.wk) return `<div class="row"><span>Horaires</span><div>${esc(h.raw)}<br><small>Format non reconnu, à vérifier</small></div></div>`;
+  if (!h.wk) return `<div class="row"><span>Horaires</span><div>${esc(h.raw)}<br><small style="color:var(--mute)">Format non reconnu, à vérifier</small></div></div>`;
   const today = (new Date().getDay() + 6) % 7, monday = new Date(); monday.setDate(monday.getDate() - today);
   const lines = DAYS.map((d, i) => {
     const date = new Date(monday); date.setDate(monday.getDate() + i);
@@ -250,23 +245,23 @@ function select(id, fly){
   S.selId = id;
   const c = CATS[p.cat], d = dist(S.ref.pos, [p.lon, p.lat]);
   const q = encodeURIComponent(p.name + ' ' + (p.address || '') + ' Angers');
-  const badges = [p.takeaway && 'À emporter', p.delivery && 'Livraison', p.terrace && 'Terrasse', p.vegan ? 'Vegan' : p.veg && 'Végé', p.late && 'Ouvert tard', p.sun && 'Dimanche', p.access && 'Accessible'].filter(Boolean);
+  const badges = [p.takeaway && '🥡 À emporter', p.delivery && '🛵 Livraison', p.terrace && '☀️ Terrasse', p.vegan ? '🌱 Vegan' : p.veg && '🌱 Végé', p.late && '🌙 Ouvert tard', p.sun && '📅 Dimanche', p.access && '♿ Accessible'].filter(Boolean);
   const rows = [
     p.address && `<div class="row"><span>Adresse</span><div>${esc(p.address)}</div></div>`,
     hoursHTML(p),
     p.phone && `<div class="row"><span>Tél.</span><div><a href="tel:${esc(p.phone.replace(/\s/g, ''))}">${esc(p.phone)}</a></div></div>`,
     p.website && `<div class="row"><span>Site</span><div><a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a></div></div>`
   ].filter(Boolean).join('');
-  $('#detail').innerHTML = `<span class="tag">${ico(p.cat, 16)}${c.label}</span>
+  $('#detail').innerHTML = `<span class="tag" style="background:${c.color}">${c.em} ${c.label}</span>
     <h2>${esc(p.name)}</h2>
     <div class="stline st-${p.st.s}">${esc(p.st.label)}</div>
-    <div class="sub">${p.cuisine?.length ? `<span>${(p.cuisine || []).map(esc).join(', ')}</span>` : ''}<span>${fmtD(d)}</span><span>${walkMin(d)} à pied</span></div>
+    <div class="sub">${(p.cuisine || []).map(esc).join(', ')}${p.cuisine ? ' · ' : ''}${fmtD(d)} · 🚶 ${walkMin(d)}</div>
     ${badges.length ? `<div class="badges">${badges.map(b => `<span>${b}</span>`).join('')}</div>` : ''}
     <div class="rows">${rows || '<div class="row"><span>Infos</span><div>Peu d\'infos dans OSM : vois Google Maps.</div></div>'}</div>
     <div class="acts">
       <a class="act main" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Voir sur Google Maps</a>
       <a class="act" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking" target="_blank" rel="noopener">Itinéraire</a>
-      <button type="button" class="act" id="bCopy">Copier l'adresse</button>
+      <button class="act" id="bCopy">Copier l'adresse</button>
     </div>`;
   $('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(p.name + ', ' + (p.address || '') + ' Angers'); toast('Adresse copiée'); } catch(e){ toast('Copie impossible'); } };
   $$('.it').forEach(el => el.classList.toggle('sel', el.dataset.id === id));
@@ -281,7 +276,7 @@ function luck(){
   if (!pool.length) { S.lucky = []; pool = S.cur.slice(0, 40); }
   const p = pool[Math.floor(Math.random() * pool.length)];
   S.lucky = [p.id, ...S.lucky].slice(0, 8);
-  select(p.id, true); toast('Au hasard : ' + p.name);
+  select(p.id, true); toast('🎲 ' + p.name);
 }
 $('#luck').onclick = luck; $('#fab').onclick = luck;
 
@@ -289,60 +284,37 @@ $('#luck').onclick = luck; $('#fab').onclick = luck;
 const SHEET_TITLES = {list:1, filters:1, settings:1, detail:1};
 function openSheet(view, state = 'half'){
   if (!mobile.matches) return;
-  const changed = view && SHEET_TITLES[view] && document.body.dataset.view !== view;
   if (view && SHEET_TITLES[view]) document.body.dataset.view = view;
   document.body.dataset.sheet = state;
-  $$('#navbar button[data-nav]').forEach(b => {
-    const on = state === 'closed' ? b.dataset.nav === 'explore' : b.dataset.nav === document.body.dataset.view;
-    b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  });
+  $$('#navbar button').forEach(b => b.classList.toggle('on', state === 'closed' ? b.dataset.nav === 'explore' : b.dataset.nav === document.body.dataset.view));
   $('#sheetTitle').textContent = sheetTitle();
-  if (changed || view === 'detail') $('#views').scrollTop = 0;
+  $('#views').scrollTop = 0;
   setTimeout(() => map.easeTo({padding: mapPadding(), duration: 300}), 10);
 }
 const closeSheet = () => openSheet(null, 'closed');
-// hauteur visible du panneau, d'après son état (il glisse en transform : sa hauteur réelle ne change pas)
-function sheetVisible(){
-  const st = document.body.dataset.sheet, sh = $('#sheet');
-  if (st === 'closed') return 0;
-  if (st === 'full') return sh.offsetHeight;
-  return Math.min(sh.offsetHeight, innerHeight * .46);
-}
 function mapPadding(){
-  if (!mobile.matches) return {top:0, bottom:0, left:0, right:0};
-  return {top: $('#topbar').offsetHeight, bottom: $('#navbar').offsetHeight + sheetVisible() + 24, left: 0, right: 0};
-}
-// le bandeau et la barre mesurent leur hauteur (encoches, polices) : le panneau s'y cale
-{
-  const root = document.documentElement;
-  const sync = () => { if (!mobile.matches) return; root.style.setProperty('--top-h', $('#topbar').offsetHeight + 'px'); root.style.setProperty('--bar-h', $('#navbar').offsetHeight + 'px'); };
-  new ResizeObserver(sync).observe($('#topbar')); new ResizeObserver(sync).observe($('#navbar'));
-  mobile.addEventListener('change', sync); sync();
+  if (!mobile.matches || document.body.dataset.sheet === 'closed') return {top:0, bottom:0, left:0, right:0};
+  return {top: 60, bottom: $('#sheet').offsetHeight + 40, left: 0, right: 0};
 }
 $('#navbar').addEventListener('click', e => {
-  const b = e.target.closest('button[data-nav]'); if (!b) return;
+  const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.nav;
   if (v === 'explore') return closeSheet();
   if (document.body.dataset.view === v && document.body.dataset.sheet !== 'closed') return closeSheet();
   openSheet(v, v === 'filters' || v === 'settings' ? 'half' : 'half');
 });
 $('#bMore').onclick = () => openSheet('settings', 'half');
-$('#bSearch').onclick = () => { openSheet('list', 'full'); $('#q').focus(); };
 $('#sheetClose').onclick = closeSheet;
 // glisser la poignée
 {
   const sh = $('#sheet'), grab = $('#grab');
-  let y0 = 0, v0 = 0, v = 0, drag = false;
-  grab.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = true; y0 = e.clientY; v = v0 = sheetVisible(); sh.classList.add('dragging'); grab.setPointerCapture(e.pointerId); });
-  grab.addEventListener('pointermove', e => {
-    if (!drag) return;
-    v = Math.max(60, Math.min(sh.offsetHeight, v0 + (y0 - e.clientY)));
-    sh.style.transform = `translateY(${sh.offsetHeight - v}px)`;
-  });
-  const end = () => {
-    if (!drag) return; drag = false; sh.classList.remove('dragging'); sh.style.transform = '';
-    const vh = innerHeight;
-    openSheet(null, v < vh * .22 ? 'closed' : v > vh * .6 ? 'full' : 'half');
+  let y0 = 0, h0 = 0, drag = false;
+  grab.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = true; y0 = e.clientY; h0 = sh.offsetHeight; sh.classList.add('dragging'); grab.setPointerCapture(e.pointerId); });
+  grab.addEventListener('pointermove', e => { if (drag) sh.style.height = Math.max(80, h0 + (y0 - e.clientY)) + 'px'; });
+  const end = e => {
+    if (!drag) return; drag = false; sh.classList.remove('dragging');
+    const h = sh.offsetHeight, vh = innerHeight; sh.style.height = '';
+    openSheet(null, h < vh * .25 ? 'closed' : h > vh * .6 ? 'full' : 'half');
   };
   grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
 }
@@ -361,70 +333,50 @@ function intro(){
 }
 
 // --- Icônes des épingles (dessinées une fois en canvas, rendues en WebGL) ---
-// Une seule encre : ouvert = disque plein vermillon, ferme bientôt = trame de points, fermé / ouvre bientôt = contour.
 const ICON_W = 46, ICON_H = 60, PR = 2;
+const DOT = {o:'#22c55e', s:'#f59e0b', n:'#2f7cf6'};
 let iconCache = null;
-function buildIcons(){
+async function buildIcons(){
   if (iconCache) return iconCache;
-  const ink = tok('--color-ink'), paper = tok('--color-paper'), paper2 = tok('--color-paper-2'), spot = tok('--color-accent'),
-        spotInk = tok('--color-accent-ink'), muted = tok('--color-muted');
+  try { await Promise.race([document.fonts.load('22px "Noto Color Emoji"', '🍕🍔'), new Promise(r => setTimeout(r, 800))]); } catch(e){}
   iconCache = {};
   const cv = document.createElement('canvas'); cv.width = ICON_W * PR; cv.height = ICON_H * PR;
   const ctx = cv.getContext('2d', {willReadFrequently: true});
-  for (const k of Object.keys(CATS)) for (const s of ['o','s','n','c','u']) {
+  for (const [k, c] of Object.entries(CATS)) for (const s of ['o','s','n','c','u']) {
     ctx.setTransform(PR, 0, 0, PR, 0, 0); ctx.clearRect(0, 0, ICON_W, ICON_H);
-    const off = s === 'c' || s === 'u', cx = ICON_W / 2, cy = 21, R = 17;
-    // ombre portée au sol + tige
-    ctx.globalAlpha = .3; ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(cx, ICON_H - 3, 6, 2.2, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.fillStyle = off ? muted : ink; ctx.fillRect(cx - 1.5, cy + R, 3, ICON_H - cy - R - 4);
-    // disque
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7);
-    ctx.fillStyle = s === 'o' ? spot : off ? paper2 : paper; ctx.fill();
-    if (s === 's') { // trame : points vermillon, puis un rond papier sous le picto
-      ctx.save(); ctx.clip(); ctx.fillStyle = spot;
-      for (let y = cy - R; y <= cy + R; y += 4.5) for (let x = cx - R; x <= cx + R; x += 4.5) { ctx.beginPath(); ctx.arc(x, y, 1.25, 0, 7); ctx.fill(); }
-      ctx.restore(); ctx.fillStyle = paper; ctx.beginPath(); ctx.arc(cx, cy, 11.5, 0, 7); ctx.fill();
-    }
-    ctx.lineWidth = 2.5; ctx.strokeStyle = s === 'o' || s === 's' ? (s === 'o' ? ink : spot) : off ? muted : ink;
-    if (s === 'n') ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.arc(cx, cy, R - 1.25, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    // pictogramme (tracé SVG 24 × 24 ramené à 18 px)
-    ctx.save(); ctx.translate(cx - 9, cy - 9); ctx.scale(.75, .75);
-    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = s === 'o' ? spotInk : off ? muted : ink; ctx.stroke(new Path2D(iconPath(k))); ctx.restore();
+    const closed = s === 'c' || s === 'n', cx = ICON_W / 2, cy = 21;
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, ICON_H - 3, 7, 2.5, 0, 0, 7); ctx.fill();
+    const g = ctx.createLinearGradient(0, 38, 0, ICON_H - 4); g.addColorStop(0, closed ? '#9ca3af' : c.color); g.addColorStop(1, 'rgba(255,255,255,.9)');
+    ctx.fillStyle = g; ctx.fillRect(cx - 1.5, 37, 3, ICON_H - 41);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = closed ? '#a3a3a3' : c.color; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, 7); ctx.stroke();
+    ctx.globalAlpha = closed ? .45 : 1;
+    ctx.font = `20px ${getComputedStyle(document.body).getPropertyValue('--emoji')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(c.em, cx, cy + 1.5); ctx.globalAlpha = 1;
+    if (DOT[s]) { ctx.fillStyle = DOT[s]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + 13, cy - 13, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
     iconCache[`pin-${k}-${s}`] = ctx.getImageData(0, 0, cv.width, cv.height);
   }
   return iconCache;
 }
-function refreshIcons(){
-  iconCache = null; const icons = buildIcons();
-  for (const [name, img] of Object.entries(icons)) map.hasImage(name) ? map.updateImage(name, img) : map.addImage(name, img, {pixelRatio: PR});
-}
 
 // --- Thème / ciel / 3D ---
 function applySky(){
-  const P = mapPal();
-  try { map.setSky({'sky-color': P.sky, 'horizon-color': P.bg, 'fog-color': P.bg, 'sky-horizon-blend':.55, 'horizon-fog-blend':.7, 'fog-ground-blend':.2, 'atmosphere-blend':.5}); } catch(e){}
-}
-// couleurs des calques de l'appli (trajet, rayon, chaleur, bâtiment choisi)
-function paintOwn(){
-  const P = mapPal(), set = (id, k, v) => { try { if (map.getLayer(id)) map.setPaintProperty(id, k, v); } catch(e){} };
-  set('radius-fill', 'fill-color', P.ink); set('radius-line', 'line-color', P.ink);
-  set('route', 'line-color', P.ink);
-  set('heat', 'heatmap-color', ['interpolate',['linear'],['heatmap-density'], 0, rgba(P.spot, 0), .2, rgba(P.spot, .18), .5, rgba(P.spot, .42), .8, rgba(P.spot, .66), 1, rgba(P.spot, .85)]);
-  document.querySelector('meta[name=theme-color]').content = P.bg;
+  try {
+    map.setSky(S.dark
+      ? {'sky-color':'#0b1526','horizon-color':'#1d2c44','fog-color':'#141a22','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.25,'atmosphere-blend':.6}
+      : {'sky-color':'#8cc8ff','horizon-color':'#eef3f7','fog-color':'#eef1e7','sky-horizon-blend':.55,'horizon-fog-blend':.7,'fog-ground-blend':.2,'atmosphere-blend':.65});
+  } catch(e){}
 }
 const OWN = /^(b-|b3d|bsel|radius|route|heat|pins|sat)/;
 function applyTheme(){
-  const was = document.documentElement.dataset.theme === 'dark';
-  document.documentElement.dataset.theme = S.dark ? 'dark' : 'light';
+  document.body.classList.toggle('dark', S.dark);
   $('#sDark').checked = S.dark;
   $$('[data-act=dark]').forEach(b => b.classList.toggle('on', S.dark));
-  if (was !== S.dark && map.hasImage('pin-restaurant-o')) refreshIcons();
-  applySky(); paintOwn();
+  applySky();
   if (S.mapStyle === 'satellite') { try { map.setPaintProperty('sat', 'raster-brightness-max', S.dark ? .55 : 1); } catch(e){} return; }
   if (S.mapStyle === 'couleur' && !S.dark) { if (S.tinted) { S.tinted = false; map.setStyle(STYLES.couleur, {diff: false}); } return; }
-  const P = mapPal();
+  const P = S.dark ? PALETTES.sombre : PALETTES.clair;
   S.tinted = true;
   for (const l of map.getStyle().layers) {
     const id = l.id, set = (k, v) => { try { map.setPaintProperty(id, k, v); } catch(e){} };
@@ -449,8 +401,8 @@ const syncStyles = () => $$('.styles button').forEach(b => b.classList.toggle('o
 
 // --- Calques de l'appli (ajoutés à chaque changement de style) ---
 let first = true;
-map.on('style.load', () => {
-  const icons = buildIcons();
+map.on('style.load', async () => {
+  const icons = await buildIcons();
   for (const [name, img] of Object.entries(icons)) if (!map.hasImage(name)) map.addImage(name, img, {pixelRatio: PR});
   const layers = map.getStyle().layers, firstSym = layers.find(l => l.type === 'symbol' && !OWN.test(l.id))?.id;
   const vector = !!map.getSource('openmaptiles');
@@ -459,7 +411,7 @@ map.on('style.load', () => {
     map.addLayer({id:'b-hit', type:'fill', source:'openmaptiles', 'source-layer':'building', minzoom:14, paint:{'fill-opacity':0.01, 'fill-color':'#000'}}, firstSym);
     if (S.mapStyle !== 'satellite')
       map.addLayer({id:'b3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:13,
-        paint:{'fill-extrusion-color': mapPal().building,
+        paint:{'fill-extrusion-color': S.mapStyle === 'couleur' ? '#e3d9cb' : PALETTES.clair.building,
           'fill-extrusion-height':['coalesce',['get','render_height'],8], 'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
           'fill-extrusion-opacity':.92, 'fill-extrusion-vertical-gradient':true}}, firstSym);
   }
@@ -467,16 +419,16 @@ map.on('style.load', () => {
   map.addLayer({id:'bsel', type:'fill-extrusion', source:'bsel',
     paint:{'fill-extrusion-color':['get','c'], 'fill-extrusion-height':['get','h'], 'fill-extrusion-base':['get','b'], 'fill-extrusion-opacity':.88}});
   map.addSource('radius', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
-  const P = mapPal();
-  map.addLayer({id:'radius-fill', type:'fill', source:'radius', paint:{'fill-color':P.ink, 'fill-opacity':.05}});
-  map.addLayer({id:'radius-line', type:'line', source:'radius', paint:{'line-color':P.ink, 'line-width':2, 'line-dasharray':[2,2]}});
+  map.addLayer({id:'radius-fill', type:'fill', source:'radius', paint:{'fill-color':'#2f7cf6', 'fill-opacity':.07}});
+  map.addLayer({id:'radius-line', type:'line', source:'radius', paint:{'line-color':'#2f7cf6', 'line-width':2, 'line-dasharray':[2,2]}});
   map.addSource('route', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
-  map.addLayer({id:'route', type:'line', source:'route', layout:{'line-cap':'round'}, paint:{'line-color':P.ink, 'line-width':3.5, 'line-dasharray':[1,2]}});
+  map.addLayer({id:'route-glow', type:'line', source:'route', layout:{'line-cap':'round'}, paint:{'line-color':'#2f7cf6', 'line-width':12, 'line-opacity':.2, 'line-blur':4}});
+  map.addLayer({id:'route', type:'line', source:'route', layout:{'line-cap':'round'}, paint:{'line-color':'#2f7cf6', 'line-width':3.5, 'line-dasharray':[1,2]}});
   // carte de chaleur de loin
   map.addSource('heat', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
   map.addLayer({id:'heat', type:'heatmap', source:'heat', maxzoom:15,
     paint:{'heatmap-radius':['interpolate',['linear'],['zoom'],10,12,14,30], 'heatmap-intensity':['interpolate',['linear'],['zoom'],10,.7,14,1.4],
-      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,rgba(P.spot,0),1,rgba(P.spot,.85)],
+      'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(255,255,255,0)',.2,'rgba(253,230,138,.55)',.45,'rgba(251,146,60,.7)',.7,'rgba(239,68,68,.8)',1,'rgba(159,18,57,.9)'],
       'heatmap-opacity':['interpolate',['linear'],['zoom'],11,.85,13.5,.45,14.8,0]}});
   // épingles (WebGL) + groupes
   const props = {}; for (const k of Object.keys(CATS)) props[k] = ['+', ['case', ['==', ['get','cat'], k], 1, 0]];
@@ -484,7 +436,7 @@ map.on('style.load', () => {
   map.addLayer({id:'pins', type:'symbol', source:'places', filter:['!',['has','point_count']],
     layout:{'icon-image':['get','icon'], 'icon-anchor':'bottom', 'icon-allow-overlap':true, 'icon-ignore-placement':true,
       'icon-size':['interpolate',['linear'],['zoom'],13,.62,15.5,.82,17.5,1], 'symbol-sort-key':['get','w'], 'symbol-z-order':'source'}});
-  try { map.setLight({anchor:'map', position:[1.3, 210, 35], intensity:.38, color: P.road}); } catch(e){}
+  try { map.setLight({anchor:'map', position:[1.3, 210, 35], intensity:.38, color:'#ffffff'}); } catch(e){}
   applyTheme(); set3D(); syncStyles();
   first = false; pushData(); drawRadius(); drawRoute(); setPinFilter();
 });
@@ -515,7 +467,7 @@ function circle(c, r){
   return {type:'Feature', geometry:{type:'Polygon', coordinates:[pts]}};
 }
 function drawRadius(){ map.getSource('radius')?.setData({type:'FeatureCollection', features: S.radius ? [circle(S.ref.pos, S.radius)] : []}); }
-const walkEl = document.createElement('div'); walkEl.innerHTML = '<div class="walk"></div>';
+const walkEl = document.createElement('div'); walkEl.innerHTML = '<div class="walk glass"></div>';
 const walkMarker = new maplibregl.Marker({element: walkEl});
 function drawRoute(){
   const s = map.getSource('route'), p = S.byId.get(S.selId); if (!s) return;
@@ -524,7 +476,7 @@ function drawRoute(){
   const mid = [(a[0]+b[0])/2 - (b[1]-a[1])*.18, (a[1]+b[1])/2 + (b[0]-a[0])*.18], pts = [];
   for (let i = 0; i <= 40; i++) { const t = i/40, u = 1-t; pts.push([u*u*a[0]+2*u*t*mid[0]+t*t*b[0], u*u*a[1]+2*u*t*mid[1]+t*t*b[1]]); }
   s.setData({type:'Feature', geometry:{type:'LineString', coordinates:pts}});
-  walkEl.firstChild.textContent = `${walkMin(d)} à pied, ${fmtD(d)}`;
+  walkEl.firstChild.textContent = `🚶 ${walkMin(d)} · ${fmtD(d)}`;
   walkMarker.setLngLat(pts[20]).addTo(map);
 }
 function highlightBuilding(){
@@ -535,14 +487,15 @@ function highlightBuilding(){
   const f = map.queryRenderedFeatures([[pt.x - 3, pt.y - 3], [pt.x + 3, pt.y + 3]], {layers:['b-hit']})[0];
   if (!f) return;
   const h = f.properties.render_height || 10;
-  src.setData({type:'Feature', geometry: f.geometry, properties:{c: mapPal().spot, h: S.is3D ? h + .5 : .5, b: S.is3D ? (f.properties.render_min_height || 0) : 0}});
+  src.setData({type:'Feature', geometry: f.geometry, properties:{c: CATS[p.cat].color, h: S.is3D ? h + .5 : .5, b: S.is3D ? (f.properties.render_min_height || 0) : 0}});
 }
 
 // --- Overlays HTML : groupes, sélection, plus proche, étiquettes ---
 function pinHTML(p, big){
-  return `<div class="disk" data-s="${p.st.s}">${ico(p.cat, big ? 30 : 22)}</div><div class="stem"></div><div class="dot"></div>`;
+  const c = CATS[p.cat];
+  return `<div class="disk" data-s="${p.st.s}">${c.em}</div><div class="stem"></div><div class="dot"></div>`;
 }
-const labHTML = p => `<b>${esc(p.name)}</b><small><span class="st st-${p.st.s}">${esc(p.st.label.split(' · ')[0])}</span><span>${fmtD(p.d)}</span></small>`;
+const labHTML = p => `<b>${esc(p.name)}</b><small><i data-s="${p.st.s}"></i>${esc(p.st.label.split(' · ')[0])} · ${fmtD(p.d)}</small>`;
 function makeMk(id){
   const root = document.createElement('div'), el = document.createElement('div');
   root.appendChild(el); el.className = 'mk';
@@ -553,16 +506,16 @@ const selMk = makeMk(), nearMk = makeMk();
 function updateSelectedMarker(){
   const p = S.byId.get(S.selId);
   if (!p) return selMk.marker.remove();
-  selMk.el.className = 'mk big'; selMk.el.dataset.id = p.id;
-  selMk.el.innerHTML = pinHTML(p, true) + `<div class="lab">${labHTML(p)}</div>`;
+  selMk.el.className = 'mk big'; selMk.el.dataset.id = p.id; selMk.el.style.setProperty('--c', CATS[p.cat].color);
+  selMk.el.innerHTML = pinHTML(p, true) + `<div class="lab glass">${labHTML(p)}</div>`;
   selMk.marker.setLngLat([p.lon, p.lat]).addTo(map);
   if (S.nearId === S.selId) nearMk.marker.remove(); else updateNearMarker();
 }
 function updateNearMarker(){
   const p = S.byId.get(S.nearId);
   if (!p || p.id === S.selId || !S.cur.length) return nearMk.marker.remove();
-  nearMk.el.className = 'mk'; nearMk.el.dataset.id = p.id;
-  nearMk.el.innerHTML = `<span class="near">Le plus proche</span>` + pinHTML(p) + `<div class="lab">${labHTML(p)}</div>`;
+  nearMk.el.className = 'mk'; nearMk.el.dataset.id = p.id; nearMk.el.style.setProperty('--c', CATS[p.cat].color);
+  nearMk.el.innerHTML = `<span class="near">Le + proche</span>` + pinHTML(p) + `<div class="lab glass">${labHTML(p)}</div>`;
   nearMk.marker.setLngLat([p.lon, p.lat]).addTo(map);
 }
 // groupes (clusters)
@@ -578,7 +531,7 @@ function updateClusters(){
     if (!m) {
       const top = Object.keys(CATS).map(k => [k, pr[k] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 3);
       const root = document.createElement('div');
-      root.innerHTML = `<div class="cl" title="${pr.point_count} lieux"><div class="em">${top.map(([k]) => `<span>${ico(k, 16)}</span>`).join('')}</div><b>${pr.point_count}</b></div>`;
+      root.innerHTML = `<div class="cl glass"><div class="em">${top.map(([k]) => `<span style="border-color:${CATS[k].color}">${CATS[k].em}</span>`).join('')}</div><b>${pr.point_count}</b></div>`;
       const coords = f.geometry.coordinates;
       root.addEventListener('click', async e => {
         e.stopPropagation();
@@ -618,7 +571,7 @@ function updateLabels(){
   for (const [id, p] of want) {
     if (labels.has(id)) continue;
     const el = document.createElement('div');
-    el.className = 'lab'; el.innerHTML = labHTML(p);
+    el.className = 'lab glass'; el.innerHTML = labHTML(p);
     el.addEventListener('click', e => { e.stopPropagation(); select(id, false); });
     labels.set(id, new maplibregl.Marker({element: el, anchor:'left', offset:[16, -34]}).setLngLat([p.lon, p.lat]).addTo(map));
   }
@@ -679,7 +632,7 @@ $$('.styles').forEach(g => g.addEventListener('click', e => {
 /* ================= Prise en main ================= */
 const STEPS = () => [
   {t:'#mchips', h:'Choisis ton envie', p:'Un tap sur une catégorie n’affiche qu’elle. Re-tape pour tout revoir. Le chiffre = lieux dispo.'},
-  {t: mobile.matches ? '#navFilters' : '#fOpenRow', h:'Ouvert maintenant', p:'Activé par défaut : ce qui est fermé est caché. Épingle rouge pleine = ouvert, tramée de points = ferme bientôt, en pointillés = ouvre bientôt.'},
+  {t: mobile.matches ? '#navFilters' : '#fOpenRow', h:'Ouvert maintenant', p:'Activé par défaut : ce qui est fermé est caché. Sur les épingles, pastille verte = ouvert, orange = ferme bientôt, bleue = ouvre bientôt.'},
   {t:'#map', center:true, h:'Touche une épingle', p:'Tu obtiens sa fiche : horaires de la semaine, temps à pied, itinéraire et Google Maps. Appui long sur la carte = placer ton repère.'},
   {t: mobile.matches ? '#fab' : '#luck', h:'Pas d’idée ?', p:'Le dé tire un lieu au hasard parmi ce qui est ouvert, sans retomber sur les derniers tirés.'}
 ];
@@ -687,7 +640,7 @@ let coachI = 0;
 function startCoach(){
   endCoach(); coachI = 0;
   const c = document.createElement('div'); c.id = 'coach';
-  c.innerHTML = '<div class="hole"></div><div class="tip" role="dialog" aria-live="polite"><h3></h3><p></p><footer><div class="dots" aria-hidden="true"></div><button type="button" class="skip">Passer</button><button type="button" class="next">Suivant</button></footer></div>';
+  c.innerHTML = '<div class="hole"></div><div class="tip glass"><h3></h3><p></p><footer><div class="dots"></div><button class="skip">Passer</button><button class="next">Suivant</button></footer></div>';
   document.body.appendChild(c);
   c.querySelector('.skip').onclick = endCoach;
   c.querySelector('.next').onclick = () => { coachI++; coachI >= STEPS().length ? endCoach() : showStep(); };

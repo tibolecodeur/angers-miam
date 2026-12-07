@@ -1,6 +1,6 @@
 // Service worker : appli installable + rapide + utilisable avec peu de réseau.
-const V = 'am-v2';
-const SHELL = ['./', 'index.html', 'css/app.css', 'css/tokens.css', 'css/base.css', 'js/app.js', 'js/core.js', 'js/icons.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'am-v1';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tiles.openfreemap.org', 'server.arcgisonline.com'];
 const LIBS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const MAX_TILES = 600;
