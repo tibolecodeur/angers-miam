@@ -27,7 +27,7 @@ Contraintes du projet : **100 % gratuit**, sans clé API, sans compte, sans serv
 | Filtres | 15 catégories, ouvert maintenant, rayon (500 m / 1 km / 2 km), 7 ambiances, recherche |
 | Fiche | Statut, horaires de la semaine, adresse, téléphone, site, badges, Google Maps, itinéraire |
 | Extras | Tirage au hasard 🎲, repère personnalisé (appui long), géolocalisation, mode sombre, tutoriel |
-| Mobile | Carte plein écran, chips en verre, barre de navigation, panneau à glisser |
+| Mobile | Style iOS « Liquid Glass » : carte plein écran, chips et barre d'onglets en verre, panneau-vitre à glisser |
 | Ordinateur | Mise en page « bento grid » |
 | Appli | Installable sur téléphone (PWA), fonctionne avec peu de réseau |
 
@@ -78,7 +78,8 @@ Une **GitHub Action** (`.github/workflows/update-data.yml`) tourne chaque lundi 
 
 - HTML / CSS / JavaScript natifs (modules ES), **sans framework ni étape de build**.
 - **Un seul DOM pour deux mises en page** : grille bento sur ordinateur, et sur mobile carte plein écran avec panneau à glisser (`display: contents` pour passer de l'une à l'autre).
-- Effet verre (`backdrop-filter`), police [Archivo](https://fonts.google.com/specimen/Archivo), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji) pour un rendu identique sur tous les systèmes.
+- **Liquid Glass** (`js/glass.js`), d'après [liquidglass.onemorethink.dev](https://liquidglass.onemorethink.dev/) réécrit en JS natif : verre clair teinté à 60 % (surfaces 60 % + 10 px de givre), réfraction du bord par filtre SVG sur Chromium (Safari garde le verre givré), appui qui gonfle sur ressort et s'éclaire au point touché, sélection en lentille qui voyage, interrupteurs iOS. Respecte « réduire la transparence » et « réduire les animations ».
+- Police système (SF Pro sur Apple), emojis [Noto Color Emoji](https://fonts.google.com/noto/specimen/Noto+Color+Emoji) pour un rendu identique sur tous les systèmes.
 - Préférences (filtres, thème, fond de carte) gardées dans le `localStorage`.
 
 ### 4. Appli installable (`sw.js` + `manifest.webmanifest`)
@@ -93,10 +94,11 @@ Service worker :
 
 ```
 ├── index.html                  structure de la page
-├── css/app.css                 styles (bento, mobile, verre, marqueurs)
+├── css/app.css                 styles (bento, mobile, Liquid Glass, marqueurs)
 ├── js/
 │   ├── core.js                 logique partagée : catégories, classement, horaires
-│   └── app.js                  carte, filtres, fiche, panneau mobile, tutoriel
+│   ├── app.js                  carte, filtres, fiche, panneau mobile, tutoriel
+│   └── glass.js                Liquid Glass : réfraction, appui, lentilles
 ├── data/
 │   ├── places.json             adresses (générées par l'Action)
 │   └── report.md               rapport qualité de la dernière mise à jour

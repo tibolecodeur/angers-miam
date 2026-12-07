@@ -640,7 +640,7 @@ let coachI = 0;
 function startCoach(){
   endCoach(); coachI = 0;
   const c = document.createElement('div'); c.id = 'coach';
-  c.innerHTML = '<div class="hole"></div><div class="tip glass"><h3></h3><p></p><footer><div class="dots"></div><button class="skip">Passer</button><button class="next">Suivant</button></footer></div>';
+  c.innerHTML = '<div class="hole"></div><div class="tip lg-surface"><h3></h3><p></p><footer><div class="dots"></div><button class="skip">Passer</button><button class="next">Suivant</button></footer></div>';
   document.body.appendChild(c);
   c.querySelector('.skip').onclick = endCoach;
   c.querySelector('.next').onclick = () => { coachI++; coachI >= STEPS().length ? endCoach() : showStep(); };
