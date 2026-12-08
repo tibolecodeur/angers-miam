@@ -25,10 +25,11 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 
 /* ---------- Grille bento (ordinateur) ---------- */
 #app{height:100%;display:grid;gap:var(--g);padding:var(--g);
-  grid-template-columns:340px minmax(0,1fr) 330px;grid-template-rows:auto auto minmax(0,1fr);
+  /* la liste garde au moins 300 px : sur un écran bas (portable 1280×720), ce sont les filtres qui défilent */
+  grid-template-columns:340px minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,max-content) minmax(300px,1fr);
   grid-template-areas:"brand map detail" "filters map detail" "list map side"}
 #brand{grid-area:brand;background:var(--ink);color:var(--card)}
-#filters{grid-area:filters;padding:16px 0 0;overflow:visible}
+#filters{grid-area:filters;padding:16px 0 0;overflow-y:auto;overscroll-behavior:contain}
 #listCard{grid-area:list;display:flex;flex-direction:column;padding:16px 0 0}
 #mapCard{grid-area:map;padding:0}
 #detail{grid-area:detail;display:flex;flex-direction:column;overflow-y:auto;padding:18px 0 0}
@@ -84,8 +85,10 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 .topbar{position:absolute;left:14px;right:14px;top:8px;z-index:3;display:flex;gap:8px;align-items:center}
 /* place pour que le verre gonfle sous le doigt sans être coupé */
 .mchips{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;
-  padding:12px 14px 44px;margin:-12px -14px -44px;flex:1;
-  /* place sous les envies pour l'ombre du verre (sinon la barre déborde et défile en hauteur).
+  padding:12px 14px 24px;margin:-12px 0 -24px -14px;flex:1;
+  /* place sous les envies pour l'ombre du verre (sinon la barre déborde et défile en hauteur) : 24 px, juste l'ombre.
+     Cette bande reçoit les touchers à la place de la carte : plus elle est haute, plus la carte est « morte » sous les envies.
+     À droite, la barre s'arrête 8 px avant le bouton du menu : les envies ne passent pas dessous.
      La barre reçoit elle-même les gestes : avec pointer-events:none, Safari iOS refuse de la faire défiler. */
   /* pas de mask-image pour effacer les bords : un masque sur la barre empêche le flou des envies (backdrop-filter)
      de voir la carte derrière elle ; les envies défilent jusqu'au bord de l'écran, comme chez Apple */}
@@ -180,9 +183,14 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.mk,.cl,.lab,.me i,.mk.big::after,.sk{animation:none!important}#coach .hole,#coach .tip{transition:none}}
 
 /* ---------- Tablette ---------- */
+/* tablette : la liste garde toute la colonne de gauche sous les filtres ; la fiche et le tirage passent sous la carte
+   (avant, liste et fiche se partageaient ce qui restait sous les filtres : la liste n'affichait aucune ligne) */
 @media (max-width:1150px) and (min-width:901px){
-  #app{grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr);
-    grid-template-areas:"brand map" "filters map" "list map" "detail side"}
+  #app{grid-template-columns:300px minmax(0,1fr) 250px;grid-template-rows:auto minmax(0,max-content) minmax(120px,1fr) minmax(0,36%);
+    grid-template-areas:"brand map map" "filters map map" "list map map" "list detail side"}
+  #side{grid-template-rows:auto minmax(0,1fr)}
+  #side>.card{overflow-y:auto}
+  #filters{overflow-y:auto;overscroll-behavior:contain}
 }
 
 /* ---------- Mobile : carte plein écran ----------

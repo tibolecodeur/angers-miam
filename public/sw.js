@@ -1,5 +1,5 @@
 // Service worker : appli installable + rapide + utilisable avec peu de réseau.
-const V = 'am-v4';
+const V = 'am-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const TILE_HOSTS = ['tiles.openfreemap.org', 'server.arcgisonline.com'];
 const LIBS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -27,6 +27,13 @@ self.addEventListener('fetch', e => {
     if (u.pathname.includes('/assets/')) return e.respondWith(cacheFirst(req, V + '-assets', MAX_ASSETS));
     return e.respondWith(networkFirst(req));                                          // page + data/places.json : frais si possible
   }
-  if (TILE_HOSTS.includes(u.host)) return e.respondWith(cacheFirst(req, V + '-tiles', MAX_TILES)); // tuiles déjà vues = instantané
+  if (TILE_HOSTS.includes(u.host)) {
+    // Tuiles, polices et sprites : leur adresse ne change pas de contenu → cache d'abord (tuiles déjà vues = instantané).
+    // Styles et description des tuiles (/styles/…, /planet) : ils pointent vers une version datée des tuiles,
+    // qu'OpenFreeMap retire au bout de quelques semaines. Gardés en cache, la carte finirait vide : réseau d'abord.
+    // (Chez OpenFreeMap, seuls ceux-là n'ont pas d'extension : /styles/positron, /planet.)
+    if (u.host === 'tiles.openfreemap.org' && !/\.(pbf|png|webp|json)$/.test(u.pathname)) return e.respondWith(networkFirst(req));
+    return e.respondWith(cacheFirst(req, V + '-tiles', MAX_TILES));
+  }
   if (LIBS.includes(u.host)) return e.respondWith(cacheFirst(req, V + '-libs'));
 });

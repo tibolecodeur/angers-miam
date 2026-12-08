@@ -96,7 +96,8 @@ Service worker :
 
 - page et données : réseau d'abord, cache si hors ligne ;
 - JS/CSS construits (`assets/`, nom à empreinte) : cache d'abord (jamais périmés) ;
-- tuiles déjà vues : cache d'abord (600 max) ;
+- tuiles, polices et sprites de la carte déjà vus : cache d'abord (600 max) ;
+- styles et description des tuiles d'OpenFreeMap (`/styles/…`, `/planet`) : réseau d'abord, car ils pointent vers une version datée des tuiles qu'OpenFreeMap retire au bout de quelques semaines ;
 - librairies et polices : cache d'abord.
 
 ## Arborescence

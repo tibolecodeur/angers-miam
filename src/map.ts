@@ -153,6 +153,9 @@ export function initMap(container: HTMLElement) {
     pixelRatio: Math.min(devicePixelRatio || 1, 2),
   } as any)
   map.on('style.load', onStyle)
+  // le style « Couleur » (OpenFreeMap Liberty) appelle des icônes que son sprite n'a pas (bureau, piscine…) :
+  // une image vide évite un avertissement par icône et par tuile. Jamais pour nos épingles (« pin-… »).
+  map.on('styleimagemissing', e => { if (!e.id.startsWith('pin-') && !map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }) })
   map.on('click', 'pins', e => { if (!S.picking && Date.now() - lpAt > 800) select(e.features![0].properties.id, false) })
   map.on('mouseenter', 'pins', () => { map.getCanvas().style.cursor = 'pointer' })
   map.on('mouseleave', 'pins', () => { map.getCanvas().style.cursor = '' })
@@ -166,7 +169,8 @@ export function initMap(container: HTMLElement) {
   map.on('click', e => {
     if (!S.picking) return
     S.picking = false; map.getCanvas().style.cursor = ''
-    setRef([e.lngLat.lng, e.lngLat.lat], 'ton repère'); toast.success('Repère placé', { id: 'pick' })
+    // un nouveau message : celui « Touche la carte » (même id) garderait sa description et son bouton Annuler
+    setRef([e.lngLat.lng, e.lngLat.lat], 'ton repère'); toast.dismiss('pick'); toast.success('Repère placé', { description: 'Les distances partent de là' })
   })
   map.on('contextmenu', e => longPress(e.lngLat))
   // Safari iOS n'envoie pas « contextmenu » sur un appui long : on le détecte nous-mêmes (un doigt, immobile 550 ms)
@@ -436,6 +440,7 @@ function updateLabels() {
     }
     items.sort((a, b) => ST_ORDER[b.st.s] - ST_ORDER[a.st.s] || a.d - b.d)
     const boxes: number[][] = []
+    { const me = map.project(S.ref.pos); boxes.push([me.x - 60, me.y - 64, me.x + 60, me.y + 8]) } // l'étiquette « bd Carnot » / « Toi »
     for (const id of [S.selId, S.nearId]) { const p = S.byId.get(id!); if (p) { const pt = map.project([p.lon, p.lat]); boxes.push([pt.x - 30, pt.y - 90, pt.x + 240, pt.y]) } }
     for (const p of items) {
       if (want.size >= 24) break
