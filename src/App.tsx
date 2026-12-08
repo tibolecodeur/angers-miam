@@ -208,7 +208,7 @@ function MobileUI() {
   useEffect(() => {
     const v = views.current!
     let y0 = 0, armed = false
-    const ts = (e: TouchEvent) => { armed = e.touches.length === 1 && v.scrollTop <= 0 && !(e.target as HTMLElement).closest('input,[role=slider],[role=switch]'); y0 = e.touches[0].clientY }
+    const ts = (e: TouchEvent) => { armed = e.touches.length === 1 && v.scrollTop <= 0 && !(e.target as HTMLElement).closest('input,[role=slider],[role=switch],[data-nodrag]'); y0 = e.touches[0].clientY }
     const tm = (e: TouchEvent) => {
       const y = e.touches[0].clientY
       if (!drag.current) {

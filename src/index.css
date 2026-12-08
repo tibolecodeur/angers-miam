@@ -175,11 +175,14 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   #sheet{display:flex;flex-direction:column;position:fixed;left:8px;right:8px;bottom:calc(76px + var(--safe-b));z-index:7;height:46vh;height:46svh;
     border-radius:38px;background:var(--panel);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 16px 48px -12px rgba(0,0,0,.35);
-    transition:height .5s cubic-bezier(.3,1.1,.5,1),transform .5s cubic-bezier(.3,1.1,.5,1);touch-action:none}
+    clip-path:inset(-80px -80px 0 -80px);
+    transition:height .5s cubic-bezier(.3,1.1,.5,1),transform .5s cubic-bezier(.3,1.1,.5,1),clip-path .5s cubic-bezier(.3,1.1,.5,1);touch-action:none}
   .dark #sheet{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 16px 48px -12px rgba(0,0,0,.6)}
   #sheet[data-state=full]{height:calc(100dvh - 150px - var(--safe-t) - var(--safe-b));--panel:rgba(255,255,255,.94)}
   .dark #sheet[data-state=full]{--panel:rgba(28,28,30,.94)}
-  #sheet[data-state=closed]{transform:translateY(calc(100% + 120px))}
+  /* en se fermant, le panneau glisse derrière la barre d'onglets : la découpe suit le glissement (même durée, même courbe)
+     et efface ce qui passe sous le bord haut de la barre, au lieu de le laisser voir dessous et autour d'elle */
+  #sheet[data-state=closed]{transform:translateY(calc(100% + 120px));clip-path:inset(-80px -80px calc(100% + 120px) -80px)}
   #sheet.dragging{transition:none}
   .grab{display:flex;align-items:center;gap:10px;padding:10px 16px 8px;cursor:grab;flex:none;position:relative}
   .grab i{position:absolute;left:50%;top:7px;width:36px;height:5px;border-radius:9px;background:currentColor;opacity:.22;transform:translateX(-50%)}
@@ -187,6 +190,8 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   .grab b{flex:1;font-size:clamp(17px,5.4vw,20px);font-weight:700;letter-spacing:-.02em;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .grab .hit::after{inset:-6px}
   /* clip-path : le verre des boutons qu'on fait défiler ne déborde plus du panneau */
+  /* curseurs dans le panneau : le doigt les fait glisser, sans que la page ne prenne le geste pour un défilement */
+  .views [data-nodrag],.views [data-nodrag] *{touch-action:none}
   .views{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;clip-path:inset(0 round 0 0 38px 38px)}
   .views .ico{background:rgba(255,255,255,.7)}
   .dark .views .ico{background:rgba(255,255,255,.08)}
@@ -199,6 +204,7 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   #sheet,#sheet[data-state=full]{left:calc(8px + env(safe-area-inset-left,0px));right:auto;width:min(400px,52vw);
     top:calc(64px + var(--safe-t));bottom:calc(76px + var(--safe-b));height:auto;--panel:rgba(255,255,255,.9)}
   .dark #sheet,.dark #sheet[data-state=full]{--panel:rgba(28,28,30,.9)}
+  #sheet,#sheet[data-state=closed]{clip-path:none}
   #sheet[data-state=closed]{transform:translateX(calc(-100% - 40px))}
   .grab{cursor:default;padding-top:8px}
   .grab i{display:none}

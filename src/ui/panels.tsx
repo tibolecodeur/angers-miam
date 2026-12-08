@@ -96,9 +96,10 @@ export function FiltersPanel() {
           checked={s.hideU} onChange={v => update(() => { S.hideU = v })} /></Row2>
       </div>
       {/* le libellé du kit nomme le curseur ; la valeur lisible (« Partout », « Moins de 1 km ») se pose à sa place habituelle */}
-      <div className="relative mt-1">
+      {/* data-nodrag : un glissé sur le curseur règle le rayon, il ne redimensionne pas le panneau */}
+      <div className="relative mt-1" data-nodrag>
         <span aria-hidden className="absolute top-0 right-1 text-[13px] font-medium text-neutral-500 tabular-nums dark:text-neutral-400">{radiusLabel(s.radius)}</span>
-        <RangeSlider label="Rayon" showValue={false} min={0} max={3000} step={250} value={s.radius} color="#007aff"
+        <RangeSlider label="Rayon" showValue={false} min={0} max={3000} step={100} value={s.radius} color="#007aff"
           onChange={v => { update(() => { S.radius = v }); clearTimeout(flyT); flyT = window.setTimeout(flyToRadius, 450) }} />
       </div>
       <div className="mt-1 flex items-center justify-between">
@@ -206,11 +207,11 @@ export function SettingsPanel() {
         pendingLabel="Actualisation" successLabel="À jour" errorLabel="Échec, réessayer" onAction={() => loadData({ force: true })}>
         Actualiser
       </GlassActionButton>
-      <GlassSlideToConfirm size="md" className="w-full" icon={<IcSync />} resetAfter={3000} fillClassName={BLUE}
+      <div data-nodrag><GlassSlideToConfirm size="md" className="w-full" icon={<IcSync />} resetAfter={3000} fillClassName={BLUE}
         pendingLabel="Téléchargement depuis OSM" successLabel="Adresses à jour" errorLabel="Échec, glisse pour réessayer"
         onConfirm={() => loadData({ force: true, live: true })}>
         Glisse pour forcer depuis OSM
-      </GlassSlideToConfirm>
+      </GlassSlideToConfirm></div>
       <p className="text-xs text-neutral-500 dark:text-neutral-400">{s.statusText}</p>
     </div>
   )
