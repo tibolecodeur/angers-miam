@@ -87,9 +87,43 @@ a:focus-visible,.it:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
   padding:12px 14px 44px;margin:-12px -14px -44px;flex:1;
   /* place sous les envies pour l'ombre du verre (sinon la barre déborde et défile en hauteur).
      La barre reçoit elle-même les gestes : avec pointer-events:none, Safari iOS refuse de la faire défiler. */
-  /* les envies s'effacent aux bords au lieu d'être coupées net */
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}
+  /* pas de mask-image pour effacer les bords : un masque sur la barre empêche le flou des envies (backdrop-filter)
+     de voir la carte derrière elle ; les envies défilent jusqu'au bord de l'écran, comme chez Apple */}
 .mchips::-webkit-scrollbar{display:none}
+/* ---------- Verre posé sur la carte (MapGlass.tsx) : la matière « regular » d'Apple ----------
+   Apple (HIG Materials, WWDC25 « Meet Liquid Glass ») : sur une carte, des contrôles avec du texte prennent la
+   variante regular, qui floute le fond et relève sa luminosité pour rester lisible ; le verre se définit par
+   son bord éclairé, flotte sur une ombre douce, et sous le doigt il gonfle et s'éclaire de l'intérieur.
+   La teinte est réservée à ce qui est choisi ou principal, et reste translucide (pas d'aplat opaque).
+   Tout est calculé en direct par Safari (backdrop-filter) : la carte qui bouge se voit à travers, sans coût
+   pour la page. */
+.mglass{position:relative;isolation:isolate;color:#1c1c1e;background:rgba(255,255,255,.4);
+  -webkit-backdrop-filter:blur(9px) saturate(190%) brightness(1.1);backdrop-filter:blur(9px) saturate(190%) brightness(1.1);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 0 -1px 1px rgba(255,255,255,.3),0 0 0 .5px rgba(0,0,0,.06),0 8px 20px -6px rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.08);
+  transition:transform .5s cubic-bezier(.3,1.7,.45,1),background-color .25s,box-shadow .25s}
+/* le bord éclairé : un liseré vif en haut, qui s'éteint sur les côtés et revient plus faible en bas */
+.mglass::before,.mglass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+.mglass::before{padding:1px;background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.25) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.35) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* la lumière qui naît sous le doigt et se répand dans le verre */
+.mglass::after{background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0));opacity:0;transform:scale(.6);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.mglass:active{transform:scale(1.08);background:rgba(255,255,255,.55);transition-duration:.25s}
+.mglass:active::after{opacity:1;transform:scale(1.15);transition-duration:.15s}
+.mglass[data-tint]{color:#fff;background:color-mix(in srgb,var(--tint) 80%,transparent);
+  -webkit-backdrop-filter:blur(9px) saturate(160%);backdrop-filter:blur(9px) saturate(160%)}
+.mglass[data-tint]::before{background:linear-gradient(165deg,rgba(255,255,255,.7),rgba(255,255,255,.15) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.25))}
+.mglass[data-tint]:active{background:color-mix(in srgb,var(--tint) 88%,#fff)}
+/* Apple : un petit élément de verre passe du clair au sombre selon ce qu'il y a derrière lui.
+   La carte en mode sombre et la photo satellite sont sombres : le verre l'est aussi. */
+:is(.dark,[data-map=satellite]) .mglass{color:#fff;background:rgba(40,40,44,.42);-webkit-backdrop-filter:blur(9px) saturate(170%) brightness(.8);backdrop-filter:blur(9px) saturate(170%) brightness(.8);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.18),0 0 0 .5px rgba(255,255,255,.08),0 8px 20px -6px rgba(0,0,0,.6)}
+:is(.dark,[data-map=satellite]) .mglass::before{background:linear-gradient(165deg,rgba(255,255,255,.45),rgba(255,255,255,.08) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.15))}
+:is(.dark,[data-map=satellite]) .mglass:active{background:rgba(70,70,76,.55)}
+:is(.dark,[data-map=satellite]) .mglass[data-tint]{background:color-mix(in srgb,var(--tint) 78%,transparent)}
+/* Réglages d'accessibilité (Apple : réduire la transparence = verre plus givré ; contraste accru = bord net) */
+@media (prefers-reduced-transparency:reduce){.mglass{background:rgba(242,242,247,.94)}.dark .mglass{background:rgba(44,44,46,.96)}.mglass[data-tint]{background:var(--tint)}}
+@media (prefers-contrast:more){.mglass{background:rgba(255,255,255,.92);box-shadow:0 0 0 1.5px #000}.dark .mglass{background:rgba(20,20,22,.94);box-shadow:0 0 0 1.5px #fff}.mglass::before{display:none}}
+@media (prefers-reduced-motion:reduce){.mglass,.mglass::after{transition:none}.mglass:active{transform:none}}
 .fabs{position:absolute;right:14px;bottom:84px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 .dock{position:absolute;left:50%;bottom:34px;translate:-50% 0;z-index:3;display:flex;align-items:center;gap:16px}
 .maplibregl-ctrl-attrib{font-size:10px}

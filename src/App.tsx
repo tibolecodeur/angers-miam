@@ -10,7 +10,6 @@ import { Coach, startCoach } from './ui/Coach'
 import { IcClose, IcCompass, IcCube, IcDice, IcExplore, IcFilter, IcHelp, IcLayers, IcList, IcLocate, IcMoon, IcPin } from './ui/icons'
 
 const useMobile = () => useSyncExternalStore(f => { mobileMQ.addEventListener('change', f); return () => mobileMQ.removeEventListener('change', f) }, () => mobileMQ.matches)
-const ROSE = 'bg-rose-600 text-white'
 
 export default function App() {
   const mobile = useMobile()
@@ -40,9 +39,11 @@ export default function App() {
 /* ================= Carte + contrôles posés dessus ================= */
 function MapCard({ mobile }: { mobile: boolean }) {
   const el = useRef<HTMLDivElement>(null)
+  const { mapStyle } = useStore()
   useEffect(() => { initMap(el.current!) }, [])
   return (
-    <section id="mapCard" className="card">
+    // data-map : le verre posé sur la carte passe en sombre sur la photo satellite (index.css, .mglass)
+    <section id="mapCard" className="card" data-map={mapStyle}>
       <div id="map" ref={el} aria-label="Carte des restaurants" />
       <div className="topbar">
         <CatChips />
@@ -50,7 +51,7 @@ function MapCard({ mobile }: { mobile: boolean }) {
       </div>
       <div className="fabs">
         <MapButtons />
-        {mobile && <GlassButton id="luck" size="lg" material="tinted" aria-label="Je sais pas quoi manger" className={`w-12 !px-0 ${ROSE}`} onClick={luck}><IcDice /></GlassButton>}
+        {mobile && <MapGlassButton id="luck" tint="#e11d48" aria-label="Je sais pas quoi manger" className="w-12 !px-0" onClick={luck}><IcDice /></MapGlassButton>}
       </div>
       {!mobile && <Dock />}
     </section>
@@ -68,8 +69,8 @@ function CatChips() {
   }
   const chip = (k: string, label: string, n: number, on: boolean) => {
     const inner = <>{label}<span className="ms-1.5 rounded-full bg-black/10 px-1.5 text-xs font-bold tabular-nums dark:bg-white/15">{n}</span></>
-    // un seul composant pour les deux états (comme GlassButton avant) : un clic change la matière, il ne recrée pas le bouton
-    return <MapGlassButton key={k} material={on ? 'tinted' : 'clear'} pull={false} aria-pressed={on} className={`shrink-0 ${on ? 'bg-[#007aff] text-white' : ''}`} onClick={() => pick(k)}>{inner}</MapGlassButton>
+    // un seul composant pour les deux états : un clic change la teinte, il ne recrée pas le bouton
+    return <MapGlassButton key={k} tint={on ? '#007aff' : undefined} aria-pressed={on} onClick={() => pick(k)}>{inner}</MapGlassButton>
   }
   return (
     <div id="mchips" role="toolbar" aria-label="Envies" className="mchips" onScroll={e => { if (e.currentTarget.scrollTop) e.currentTarget.scrollTop = 0 }}>
