@@ -1,8 +1,9 @@
-// Bouton de verre posé SUR LA CARTE, qui suit la carte en direct.
-// GlassButton n'expose pas `live` ; GlassLayer (export public du kit) l'expose pour « du contenu animé derrière le verre ».
-// On assemble donc exactement ce que fait GlassButton (bouton UI SDK + GlassLayer + mêmes classes, taille lg),
+// Bouton de verre posé SUR LA CARTE.
+// On assemble exactement ce que fait GlassButton (bouton UI SDK + GlassLayer + mêmes classes, taille lg),
 // sans toucher aux fichiers du kit. `material` comme GlassButton : teinté = la couleur de votre classe bg-*.
-// `live` reste allumé en permanence : le basculer recréerait le verre (voile blanc).
+// Pas de `live` : le verre en direct relisait la page (carte comprise) à chaque image, même carte immobile,
+// et rendait la carte et les listes saccadées sur iPhone. Le verre reprend une image de la carte quand elle
+// s'arrête (refreshGlass, map.ts).
 import { Button } from '@ui-sdk/react/button'
 import type { ComponentProps, ReactNode } from 'react'
 import { GlassLayer, GlassSwap } from '@/components/liquid-glass'
@@ -16,7 +17,7 @@ type Props = { children?: ReactNode; material?: 'clear' | 'tinted'; tint?: numbe
 export function MapGlassButton({ children, material = 'clear', tint = 0.3, pull = true, className = '', type = 'button', ...rest }: Props) {
   return (
     <Button data-glass-host="" type={type} className={`${BASE} ${material === 'clear' ? CLEAR : ''} ${className}`} {...rest}>
-      <GlassLayer material={material} tint={tint} pull={pull} live />
+      <GlassLayer material={material} tint={tint} pull={pull} />
       <GlassSwap>{children}</GlassSwap>
     </Button>
   )

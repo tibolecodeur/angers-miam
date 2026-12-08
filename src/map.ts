@@ -2,6 +2,7 @@
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { toast } from '@/components/liquid-glass/glass-toast'
+import { HANDED_ON } from '@/components/liquid-glass/engine'
 import { CATS, CARNOT, ST_ORDER, S, dist, emit, fmtD, landMQ, mobileMQ, onData, recompute, savePrefs, walkMin, whenFirstData, type MapStyle, type Place, type Sheet, type View } from './store'
 
 const PALETTES = {
@@ -38,8 +39,25 @@ let styleReady = false
 
 /* ================= Le verre voit la carte, rafraîchi à l'arrêt =================
    Le verre Liquid Glass repeint la page derrière lui (canvas de la carte compris : preserveDrawingBuffer).
-   Il reprend une image quand on le lui dit : on le prévient une fois la carte immobile. */
-const refreshGlass = debounce(() => document.querySelectorAll('[data-glass-host]').forEach(el => el.dispatchEvent(new Event('glass-measure'))), 80)
+   Il reprend une image quand on le lui dit : on le prévient une fois la carte immobile.
+   « idle » arrive aussi en plein geste (le doigt marque une pause, une tuile finit de charger) : relire la carte
+   à ce moment-là, pour chaque verre, faisait saccader le glissé. On attend donc que la carte ne bouge plus du tout. */
+let glassT = 0
+/* Un doigt posé n'importe où sur la page allume le reflet du verre et le fait suivre : chaque verre visible se
+   redessinait alors à chaque mouvement du doigt, pendant tout le glissé de la carte ou le défilement de la liste.
+   Un appui sur la carte ou dans le contenu du panneau (hors verre) est « passé » au kit (HANDED_ON, son export
+   prévu pour ça) : il ne l'éclaire pas. Écouteur posé avant ceux du kit (au chargement du module). */
+addEventListener('pointerdown', e => {
+  const t = e.target as Element | null
+  if (t?.closest?.('#map, #sheet .views') && !t.closest('[data-glass-host]')) HANDED_ON.add(e)
+}, { capture: true, passive: true })
+const refreshGlass = () => {
+  clearTimeout(glassT)
+  glassT = window.setTimeout(() => {
+    if (map.isMoving()) return // le prochain « idle » s'en chargera
+    document.querySelectorAll('[data-glass-host]').forEach(el => el.dispatchEvent(new Event('glass-measure')))
+  }, 150)
+}
 
 /* ================= Panneau mobile ================= */
 export function openSheet(view: View | null, state: Sheet = 'half') {
@@ -131,6 +149,8 @@ export function initMap(container: HTMLElement) {
     container, style: STYLES[S.mapStyle], center: CARNOT, zoom: 12.4, pitch: 0, bearing: 0, maxPitch: 78,
     fadeDuration: 250, attributionControl: { compact: true }, renderWorldCopies: false,
     preserveDrawingBuffer: true, // le verre doit pouvoir relire le canvas de la carte
+    // un iPhone affiche 3 pixels par point : la carte 3D en dessinerait 2,25 fois plus qu'à 2, sans différence visible
+    pixelRatio: Math.min(devicePixelRatio || 1, 2),
   } as any)
   map.on('style.load', onStyle)
   map.on('click', 'pins', e => { if (!S.picking && Date.now() - lpAt > 800) select(e.features![0].properties.id, false) })
@@ -141,6 +161,7 @@ export function initMap(container: HTMLElement) {
   map.on('sourcedata', e => { if ((e as any).sourceId === 'places' && (e as any).isSourceLoaded) scheduleOverlays() })
   map.on('movestart', () => { if (map.getZoom() < 16) for (const [id, m] of labels) { m.remove(); labels.delete(id) } })
   map.on('idle', refreshGlass)
+  map.on('movestart', () => clearTimeout(glassT))
   map.on('rotate', () => { S.bearing = map.getBearing(); emitBearing() })
   map.on('click', e => {
     if (!S.picking) return
