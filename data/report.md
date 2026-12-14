@@ -1,12 +1,12 @@
-# Rapport données — 07/12/2026 12:08:54
+# Rapport données — 14/12/2026 20:10:53
 
 | | |
 |---|---|
-| Lieux | **471** (avant : —) |
-| Nouveaux / disparus | +471 / −0 |
+| Lieux | **470** (avant : 471) |
+| Nouveaux / disparus | +1 / −2 |
 | Avec horaires | 55 % (lisibles : 55 %) |
-| Avec adresse | 46 % |
-| Avec téléphone / site | 45 % / 36 % |
+| Avec adresse | 47 % |
+| Avec téléphone / site | 46 % / 36 % |
 
 ## Par catégorie
 - 🍽️ Restaurant : 198
@@ -16,7 +16,7 @@
 - 🌮 Tacos : 7
 - 🍗 Poulet : 12
 - 🍣 Sushi : 12
-- 🍜 Asiatique : 32
+- 🍜 Asiatique : 31
 - 🍛 Indien : 5
 - 🧆 Oriental : 8
 - 🍝 Italien : 18
@@ -91,43 +91,4 @@
 —
 
 ## Nouveaux lieux
-- 🍕 Le San Marco
-- 🥞 Crêperie Marie Mil'Goules
-- 🍕 Le 300
-- 🥪 Bagel Corner
-- 🍕 Basilic & Co
-- 🍽️ Le Bosquet
-- 🍕 MK'S
-- 🍽️ La Canopée
-- 🍟 Big M
-- 🍽️ Sens
-- 🍽️ Le resto de l’avenir
-- 🌮 O'tacos Beaucouzé
-- 🍽️ le ciré jaune
-- 🍽️ La Maison
-- 🍕 O'feel Du Grill
-- 🍽️ Les trésors de Carthage
-- 🍜 Le Manisa
-- 🍗 Chicken Street
-- 🍟 Mc Donner
-- 🍽️ Le royaume de Saba
-- 🍔 G la dalle
-- 🍟 Kung Fu street Food
-- 🍟 100% Crousti
-- 🍟 La Promenade
-- 🍽️ Le Panoramique
-- 🍣 Poisson d'or
-- 🍜 Evasian
-- 🍟 Bubble Teawan
-- 🍕 Time's pizza
-- 🍽️ La Dévoreuse
-- 🍽️ Le p'tit Foch
-- 🥞 Odorico
-- 🍣 Nagoya
 - 🍣 Komesu
-- 🌮 Le Farñente
-- 🍜 Pho 49
-- 🍜 J'Wok
-- 🍽️ Mets & vins
-- 🍕 Basilic &Co
-- 🍽️ Mama Roli
